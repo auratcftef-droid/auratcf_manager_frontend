@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { managerPosts } from "@/components/manager-data"
+import { managerPosts } from "@/lib/manager-data"
 import { useLang } from "@/components/language-provider"
 
 export default function ManagerMyPostsPage() {
