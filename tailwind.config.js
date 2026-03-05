@@ -22,6 +22,13 @@ module.exports = {
         input: 'var(--input)',
         ring: 'var(--ring)',
         'aura-green': 'var(--aura-green)',
+        // Zuyd Colors
+        'zuyd-blue': '#0078C8',
+        'zuyd-pink': '#FFB8D0',
+        'zuyd-mint': '#7ECCB9',
+        'zuyd-orange': '#F39200',
+        'zuyd-teal': '#008C8C',
+        'zuyd-purple': '#7B68EE',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
@@ -30,6 +37,12 @@ module.exports = {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+      },
+      boxShadow: {
+        'zuyd-sm': '0 2px 4px rgba(0, 0, 0, 0.05)',
+        'zuyd-md': '0 4px 12px rgba(0, 0, 0, 0.08)',
+        'zuyd-lg': '0 8px 24px rgba(0, 0, 0, 0.12)',
+        'zuyd-hover': '0 12px 32px rgba(0, 0, 0, 0.15)',
       },
     },
   },
