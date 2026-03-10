@@ -87,8 +87,8 @@ export default function CreatePostPage({ role: propRole }: CreatePostPageProps =
           formData.append('files', fileToUpload)
 
           const apiUrl = typeof window !== 'undefined'
-            ? (window as any).__NEXT_PUBLIC_API_URL__ || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'
-            : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'
+            ? (window as any).__NEXT_PUBLIC_API_URL__ || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
+            : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
 
           const token = typeof window !== 'undefined'
             ? (localStorage.getItem('access_token') || 
@@ -133,9 +133,9 @@ export default function CreatePostPage({ role: propRole }: CreatePostPageProps =
             // If URL is relative, make it absolute
             if (mediaUrl && !mediaUrl.startsWith('http')) {
               if (mediaUrl.startsWith('/uploads')) {
-                mediaUrl = `http://localhost:3001${mediaUrl}`
+                mediaUrl = `http://localhost:3003${mediaUrl}`
               } else {
-                mediaUrl = `http://localhost:3001/uploads/${mediaUrl}`
+                mediaUrl = `http://localhost:3003/uploads/${mediaUrl}`
               }
             }
           }

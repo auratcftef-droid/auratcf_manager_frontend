@@ -36,8 +36,8 @@ class ApiClient {
   constructor() {
     // Get API URL from environment variables (works in both client and server)
     const apiUrl = typeof window !== 'undefined'
-      ? (window as any).__NEXT_PUBLIC_API_URL__ || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'
-      : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'
+      ? (window as any).__NEXT_PUBLIC_API_URL__ || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
+      : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
 
     // Warn if using localhost in production
     if (typeof window !== 'undefined' && apiUrl.includes('localhost') && window.location.hostname !== 'localhost') {

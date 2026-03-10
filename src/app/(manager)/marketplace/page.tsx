@@ -244,8 +244,8 @@ export default function MarketplaceProfilePage() {
               const imgUrl = profileData.profilePicture || profileData.profileImage || ""
               if (imgUrl && imgUrl.startsWith('/uploads')) {
                 const apiUrl = typeof window !== 'undefined'
-                  ? (window as any).__NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'
-                  : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'
+                  ? (window as any).__NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
+                  : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
                 const backendUrl = apiUrl.replace('/api', '')
                 return `${backendUrl}${imgUrl}`
               }
@@ -452,8 +452,8 @@ export default function MarketplaceProfilePage() {
               const imgUrl = updatedProfileData.profilePicture || updatedProfileData.profileImage || prev.profileImage || ""
               if (imgUrl && imgUrl.startsWith('/uploads')) {
                 const apiUrl = typeof window !== 'undefined'
-                  ? (window as any).__NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'
-                  : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'
+                  ? (window as any).__NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
+                  : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
                 const backendUrl = apiUrl.replace('/api', '')
                 return `${backendUrl}${imgUrl}`
               }
@@ -845,14 +845,14 @@ export default function MarketplaceProfilePage() {
         // Get image URL from response - check multiple possible structures
         let imageUrl = responseData?.file?.url || responseData?.file?.fileUrl || responseData?.imageUrl || responseData?.url
         
-        // ALWAYS normalize to absolute backend URL - backend serves files at http://localhost:3001/uploads/
+        // ALWAYS normalize to absolute backend URL - backend serves files at http://localhost:3003/uploads/
         if (imageUrl && !imageUrl.startsWith('http')) {
           if (imageUrl.startsWith('/uploads')) {
-            imageUrl = `http://localhost:3001${imageUrl}`
+            imageUrl = `http://localhost:3003${imageUrl}`
           } else if (imageUrl.startsWith('/')) {
-            imageUrl = `http://localhost:3001${imageUrl}`
+            imageUrl = `http://localhost:3003${imageUrl}`
           } else {
-            imageUrl = `http://localhost:3001/uploads/${imageUrl}`
+            imageUrl = `http://localhost:3003/uploads/${imageUrl}`
           }
         }
         
@@ -887,11 +887,11 @@ export default function MarketplaceProfilePage() {
                   let finalUrl = profileImageUrl
                   if (profileImageUrl && !profileImageUrl.startsWith('http')) {
                     if (profileImageUrl.startsWith('/uploads')) {
-                      finalUrl = `http://localhost:3001${profileImageUrl}`
+                      finalUrl = `http://localhost:3003${profileImageUrl}`
                     } else if (profileImageUrl.startsWith('/')) {
-                      finalUrl = `http://localhost:3001${profileImageUrl}`
+                      finalUrl = `http://localhost:3003${profileImageUrl}`
       } else {
-                      finalUrl = `http://localhost:3001/uploads/${profileImageUrl}`
+                      finalUrl = `http://localhost:3003/uploads/${profileImageUrl}`
                     }
                   }
                   setProfile(prev => ({ ...prev, profileImage: finalUrl }))
@@ -914,8 +914,8 @@ export default function MarketplaceProfilePage() {
               let finalUrl = profileImageUrl
               if (profileImageUrl.startsWith('/uploads')) {
                 const apiUrl = typeof window !== 'undefined'
-                  ? (window as any).__NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'
-                  : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'
+                  ? (window as any).__NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
+                  : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
                 const backendUrl = apiUrl.replace('/api', '') // Remove /api to get base URL
                 finalUrl = `${backendUrl}${profileImageUrl}`
               }
