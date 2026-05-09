@@ -4,13 +4,13 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/components/language-provider'
+import { EmeraldLoader } from '@/components/EmeraldLoader'
 import { usePusher } from '@/hooks/usePusher'
 import { messageService, Message, Contact } from '@/lib/services/messageService'
 import { getComprehensiveProfilePictureUrl, createProfilePictureWithFallback } from '@/lib/utils/profilePicture'
 import { apiClient } from '@/lib/api-client'
 import EmojiPicker from './EmojiPicker'
 import MessageContextMenu from './MessageContextMenu'
-import { OneOnOneVideoCall } from './OneOnOneVideoCall'
 import VoiceRecorder from './VoiceRecorder'
 import { 
   Send, 
@@ -1060,11 +1060,7 @@ export default function UnifiedMessagingPage({
   }
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-      </div>
-    )
+    return <EmeraldLoader />
   }
 
   return (
@@ -1581,14 +1577,14 @@ export default function UnifiedMessagingPage({
         isOwnMessage={contextMenu.isOwnMessage}
       />
 
-      {/* One-on-One Video Call */}
-      {isVideoCallActive && selectedContact && (
-        <OneOnOneVideoCall
-          contactId={selectedContact.id}
-          contactName={`${selectedContact.firstName} ${selectedContact.lastName}`}
-          contactRole={selectedContact.role}
-          onEndCall={handleEndVideoCall}
-        />
+      {/* One-on-One Video Call - DISABLED: component missing */}
+      {isVideoCallActive && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white p-4 rounded-lg">
+            <p>Video call feature temporarily unavailable</p>
+            <button onClick={() => setIsVideoCallActive(false)} className="mt-2 px-4 py-2 bg-blue-500 text-white rounded">Close</button>
+          </div>
+        </div>
       )}
 
       {/* Contact Context Menu */}

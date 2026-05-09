@@ -115,64 +115,64 @@ function ManagerLayoutInner({ children }: { children: React.ReactNode }) {
   const navigationItems = useMemo(() => [
     {
       name: t("manager.nav.dashboard", "Dashboard"),
-      href: "/manager/dashboard",
+      href: "/dashboard",
       icon: BarChart3,
-      current: pathname === "/manager/dashboard",
+      current: pathname === "/dashboard",
     },
     {
       name: t("manager.nav.content", "Content"),
-      href: "/manager/content",
+      href: "/content",
       icon: BookOpen,
-      current: pathname?.startsWith("/manager/content") || false,
+      current: pathname?.startsWith("/content") || false,
       show: currentManager?.permissions.createCourses || currentManager?.permissions.createTests,
     },
     {
       name: t("manager.nav.sessions", "Live Sessions"),
-      href: "/manager/sessions",
+      href: "/sessions",
       icon: Video,
-      current: pathname?.startsWith("/manager/sessions") || false,
+      current: pathname?.startsWith("/sessions") || false,
       show: currentManager?.permissions.hostLiveSessions,
     },
     {
       name: t("manager.nav.students", "Students"),
-      href: "/manager/students",
+      href: "/students",
       icon: Users,
-      current: pathname?.startsWith("/manager/students") || false,
+      current: pathname?.startsWith("/students") || false,
     },
     {
       name: t("manager.nav.feed", "My Feed"),
-      href: "/manager/feed",
+      href: "/feed",
       icon: Rss,
-      current: pathname?.startsWith("/manager/feed") || false,
+      current: pathname?.startsWith("/feed") || false,
       show: currentManager?.permissions.createCourses || currentManager?.permissions.createTests,
     },
 
     {
       name: t("manager.nav.analytics", "Analytics"),
-      href: "/manager/analytics",
+      href: "/analytics",
       icon: BarChart3,
-      current: pathname?.startsWith("/manager/analytics") || false,
+      current: pathname?.startsWith("/analytics") || false,
       show: currentManager?.permissions.viewAnalytics,
     },
     {
       name: t("manager.nav.createManager", "Create Manager"),
-      href: "/manager/create-manager",
+      href: "/create-manager",
       icon: UserPlus,
-      current: pathname?.startsWith("/manager/create-manager") || false,
+      current: pathname?.startsWith("/create-manager") || false,
       show: currentManager?.role === "senior",
     },
     {
       name: t("manager.nav.marketplace", "Marketplace"),
-      href: "/manager/marketplace",
+      href: "/marketplace",
       icon: Store,
-      current: pathname?.startsWith("/manager/marketplace") || false,
+      current: pathname?.startsWith("/marketplace") || false,
       show: currentManager?.role === "senior" || currentManager?.role === "admin",
     },
     {
       name: t("manager.nav.settings", "Settings"),
-      href: "/manager/settings",
+      href: "/settings",
       icon: Settings,
-      current: pathname?.startsWith("/manager/settings") || false,
+      current: pathname?.startsWith("/settings") || false,
     },
   ], [pathname, currentManager, t])
 
@@ -183,10 +183,10 @@ function ManagerLayoutInner({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!loading && user && (isManager || isAdmin)) {
       // Map user role to manager role
-      const managerRole = user.role === 'SENIOR_MANAGER' ? 'senior' : 
-                         user.role === 'JUNIOR_MANAGER' ? 'junior' : 
-                         user.role === 'ADMIN' ? 'admin' : 'junior'
-      
+      const managerRole = user.role === 'SENIOR_MANAGER' ? 'senior' :
+        user.role === 'JUNIOR_MANAGER' ? 'junior' :
+          user.role === 'ADMIN' ? 'admin' : 'junior'
+
       setCurrentManager({
         role: managerRole,
         name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email?.split('@')[0] || 'Manager',
@@ -205,11 +205,22 @@ function ManagerLayoutInner({ children }: { children: React.ReactNode }) {
     }
   }, [loading, user, isManager, isAdmin])
 
-  // If no authenticated manager/admin user, just render children (login page)
+  useEffect(() => {
+    if (!loading && (!user || (!isManager && !isAdmin))) {
+      if (pathname !== "/") {
+        window.location.href = "/" // use window.location to force full reload if necessary
+      }
+    }
+  }, [user, isManager, isAdmin, loading, pathname])
+
+  // If no authenticated manager/admin user, just render children (login page) if on root
   if (!user || (!isManager && !isAdmin)) {
-    return <>{children}</>
+    if (pathname === "/") {
+      return <>{children}</>
+    }
+    return null // Will be redirected by useEffect
   }
-  const bypass = pathname === "/manager"
+  const bypass = pathname === "/"
 
   if (loading || !currentManager) {
     return (

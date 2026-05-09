@@ -138,7 +138,7 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
     studentId: "",
   })
   const [oneOnOneSessions] = useState<any[]>([])
-  const [proPlusStudents, setProPlusStudents] = useState<any[]>([])
+  const [proStudents, setProStudents] = useState<any[]>([])
   const [oneOnOneSearchTerm, setOneOnOneSearchTerm] = useState("")
 
   useEffect(() => {
@@ -187,13 +187,13 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
     fetchLiveSessions()
   }, [isAuthenticated, isManager, isAdmin])
 
-  // Fetch Pro+ students for one-on-one sessions
+  // Fetch Pro students for one-on-one sessions
   useEffect(() => {
-    const fetchProPlusStudents = async () => {
+    const fetchProStudents = async () => {
       if (!isAuthenticated || (!isManager && !isAdmin)) return
 
       try {
-        // Fetch students with PRO+ subscription for one-on-one sessions
+        // Fetch students with PRO subscription for one-on-one sessions
         // Use manager endpoint for managers, admin endpoint for admins
         const endpoint = isAdmin ? '/admin/users' : '/manager/students'
         const response = await apiClient.get(endpoint, {
@@ -206,17 +206,17 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
 
           // Filter for PRO+ students if using manager endpoint
           if (!isAdmin) {
-            students = students.filter((s: any) => s.subscriptionTier === 'PRO' || s.subscription === 'Pro+')
+            students = students.filter((s: any) => s.subscriptionTier === 'PRO' || s.subscription === 'Pro')
           }
 
-          setProPlusStudents(students)
+          setProStudents(students)
         }
       } catch (error) {
-        console.error('Error fetching Pro+ students:', error)
+        console.error('Error fetching Pro students:', error)
       }
     }
 
-    fetchProPlusStudents()
+    fetchProStudents()
   }, [isAuthenticated, isManager, isAdmin])
 
   const getRoleInfo = (role: string) => {
@@ -352,7 +352,7 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
         return ["Gratuit", "Essentiel"]
       case "content":
       case "senior":
-        return ["Gratuit", "Essentiel", "Premium", "Pro+"]
+        return ["Gratuit", "Essentiel", "Premium", "Pro"]
       default:
         return ["Gratuit", "Essentiel"]
     }
@@ -526,8 +526,8 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
             <h1 className="text-3xl font-bold text-foreground">{t("Sessions Live", "Live Sessions")}</h1>
             <p className="text-muted-foreground mt-1">
               {currentManager?.role === "junior" 
-                ? t("Organisez et gérez vos sessions de groupe (Essentiel à Pro+)", "Organize and manage your group sessions (Essential to Pro+)")
-                : t("Organisez et gérez vos sessions d'apprentissage - Groupes (Essentiel à Pro+) et Individuelles (Pro+ uniquement)", "Organize and manage your learning sessions - Group (Essential to Pro+) and Individual (Pro+ only)")
+                ? t("Organisez et gérez vos sessions de groupe (Essentiel à Pro)", "Organize and manage your group sessions (Essential to Pro)")
+                : t("Organisez et gérez vos sessions d'apprentissage - Groupes (Essentiel à Pro) et Individuelles (Pro uniquement)", "Organize and manage your learning sessions - Group (Essential to Pro) and Individual (Pro only)")
               }
             </p>
           </div>
@@ -821,7 +821,7 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
               }`}
               onClick={() => setIsCreateOneOnOneOpen(false)}
             >
-              {t("Sessions de groupe (Essentiel à Pro+)", "Group Sessions (Essential to Pro+)")}
+              {t("Sessions de groupe (Essentiel à Pro)", "Group Sessions (Essential to Pro)")}
             </button>
             <button
               className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
@@ -829,7 +829,7 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
               }`}
               onClick={() => setIsCreateOneOnOneOpen(true)}
             >
-              {t("Sessions individuelles (Pro+ uniquement)", "One-on-One Sessions (Pro+ only)")}
+              {t("Sessions individuelles (Pro uniquement)", "One-on-One Sessions (Pro only)")}
             </button>
           </div>
         )}
@@ -1065,7 +1065,7 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
               <div>
                 <h2 className="text-2xl font-bold text-foreground">{t("Sessions individuelles", "One-on-One Sessions")}</h2>
                 <p className="text-muted-foreground mt-1">
-                  {t("Sessions privées exclusivement pour les étudiants Pro+", "Private sessions exclusively for Pro+ students")}
+                  {t("Sessions privées exclusivement pour les étudiants Pro", "Private sessions exclusively for Pro students")}
                 </p>
               </div>
               <Dialog open={isCreateOneOnOneOpen} onOpenChange={setIsCreateOneOnOneOpen}>
@@ -1081,7 +1081,7 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
                       {t("Créer une session individuelle", "Create One-on-One Session")}
                     </DialogTitle>
                     <DialogDescription className="text-muted-foreground">
-                      {t("Configurez une session privée avec un étudiant Pro+", "Configure a private session with a Pro+ student")}
+                      {t("Configurez une session privée avec un étudiant Pro", "Configure a private session with a Pro student")}
                     </DialogDescription>
                   </DialogHeader>
 
@@ -1193,7 +1193,7 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
 
                       <div className="space-y-2">
                         <label className="text-sm font-medium text-muted-foreground">
-                          {t("Étudiant Pro+", "Pro+ Student")}
+                          {t("Étudiant Pro", "Pro Student")}
                         </label>
                         <Select
                           value={newOneOnOneSession.studentId}
@@ -1203,7 +1203,7 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
                             <SelectValue placeholder={t("Sélectionner un étudiant", "Select a student")} />
                           </SelectTrigger>
                           <SelectContent className="bg-card border-gray-200 dark:border-gray-700">
-                            {proPlusStudents.map((student) => (
+                            {proStudents.map((student: any) => (
                               <SelectItem key={student.id} value={student.id}>
                                 {student.name} - {student.level}
                               </SelectItem>
@@ -1277,12 +1277,12 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
               </Dialog>
             </div>
 
-            {/* Pro+ Students Search */}
+            {/* Pro Students Search */}
             <Card className="bg-card border-gray-200 dark:border-gray-700">
               <CardHeader>
-                <CardTitle className="text-foreground">{t("Étudiants Pro+ disponibles", "Available Pro+ Students")}</CardTitle>
+                <CardTitle className="text-foreground">{t("Étudiants Pro disponibles", "Available Pro Students")}</CardTitle>
                 <CardDescription className="text-muted-foreground">
-                  {t("Recherchez et sélectionnez un étudiant Pro+ pour une session individuelle", "Search and select a Pro+ student for a one-on-one session")}
+                  {t("Recherchez et sélectionnez un étudiant Pro pour une session individuelle", "Search and select a Pro student for a one-on-one session")}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -1290,31 +1290,31 @@ export default function ManagerSessionsPage({ role: propRole }: ManagerSessionsP
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                     <Input
-                      placeholder={t("Rechercher un étudiant Pro+...", "Search for a Pro+ student...")}
+                      placeholder={t("Rechercher un étudiant Pro...", "Search for a Pro student...")}
                       value={oneOnOneSearchTerm}
                       onChange={(e) => setOneOnOneSearchTerm(e.target.value)}
                       className="pl-10 bg-input border-gray-200 dark:border-gray-700 text-foreground"
                     />
                   </div>
 
-                  {proPlusStudents.length === 0 ? (
+                  {proStudents.length === 0 ? (
                     <div className="text-center py-8">
                       <Users className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-50" />
                       <p className="text-muted-foreground">
-                        {t("Aucun étudiant Pro+ trouvé", "No Pro+ students found")}
+                        {t("Aucun étudiant Pro trouvé", "No Pro students found")}
                       </p>
                       <p className="text-sm text-muted-foreground mt-1">
-                        {t("Les étudiants Pro+ apparaîtront ici une fois inscrits", "Pro+ students will appear here once enrolled")}
+                        {t("Les étudiants Pro apparaîtront ici une fois inscrits", "Pro students will appear here once enrolled")}
                       </p>
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {proPlusStudents
-                        .filter((student) =>
+                      {proStudents
+                        .filter((student: any) =>
                           student.name.toLowerCase().includes(oneOnOneSearchTerm.toLowerCase()) ||
                           student.email.toLowerCase().includes(oneOnOneSearchTerm.toLowerCase())
                         )
-                        .map((student) => (
+                        .map((student: any) => (
                           <Card key={student.id} className="bg-card border-gray-200 dark:border-gray-700 hover:shadow-md transition-shadow">
                             <CardContent className="p-4">
                               <div className="flex items-center space-x-3">

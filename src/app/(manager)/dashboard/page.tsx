@@ -8,6 +8,8 @@ import { useAuth } from "@/contexts/AuthContext"
 import apiClient from "@/lib/api-client"
 import { BookOpen, Video, Users, Star, Award, Crown, User } from "lucide-react"
 import { cn } from "@/lib/utils"
+import useSWR from "swr"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 
 interface ManagerRole {
   role: "junior" | "content" | "senior" | "admin"
@@ -25,99 +27,54 @@ interface ManagerRole {
 
 export default function ManagerDashboard() {
   const { t } = useLanguage()
-  const { user, loading, isAuthenticated, isManager } = useAuth()
+  const { user, loading: authLoading, isAuthenticated, isManager } = useAuth()
   const router = useRouter()
-  const [currentManager, setCurrentManager] = useState<ManagerRole | null>(null)
-  const [stats, setStats] = useState({
-    coursesCreated: 0,
-    testsCreated: 0,
-    liveSessionsHosted: 0,
-    studentsManaged: 0,
-    averageRating: 0,
-    totalRevenue: 0,
-    monthlyGrowth: 0,
-  })
-  const [statsLoading, setStatsLoading] = useState(true)
 
-  // Show loading while checking authentication
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-      </div>
-    )
-  }
+  const { data: dashboardData, error: dashboardError, isLoading: statsLoading } = useSWR(
+    isAuthenticated && (isManager || user?.role === 'ADMIN') ? '/manager/dashboard' : null,
+    async (url) => {
+      const response = await apiClient.get(url)
+      return response.data as any
+    }
+  )
 
-  // Don't render if not authenticated or not a manager
-  if (!isAuthenticated || (!isManager && user?.role !== 'ADMIN')) {
-    return null
-  }
+  // Derived currentManager
+  const currentManager = user ? {
+    role: user.role === 'SENIOR_MANAGER' ? 'senior' : 
+           user.role === 'JUNIOR_MANAGER' ? 'junior' : 
+           user.role === 'ADMIN' ? 'admin' : 'junior',
+    name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email?.split('@')[0] || 'Manager',
+    permissions: {
+      createCourses: true,
+      createTests: true,
+      createTestCorrections: true,
+      hostLiveSessions: true,
+      moderateContent: user.role === 'SENIOR_MANAGER' || user.role === 'ADMIN',
+      manageUsers: user.role === 'SENIOR_MANAGER' || user.role === 'ADMIN',
+      viewAnalytics: user.role === 'ADMIN',
+    },
+  } as ManagerRole : null
 
   useEffect(() => {
-    if (!loading) {
+    if (!authLoading) {
       if (!isAuthenticated) {
         router.replace('/manager')
-        return
       } else if (!isManager && user?.role !== 'ADMIN') {
-        // If authenticated but not a manager, redirect to appropriate dashboard
         if (user?.role === 'USER') {
           router.replace('/home')
         } else {
           router.replace('/welcome')
         }
-        return
       }
     }
+  }, [authLoading, isAuthenticated, isManager, user, router])
 
-    if (!loading && user) {
-      // Map user role to manager role
-      const managerRole = user.role === 'SENIOR_MANAGER' ? 'senior' : 
-                         user.role === 'JUNIOR_MANAGER' ? 'junior' : 
-                         user.role === 'ADMIN' ? 'admin' : 'junior'
-      
-      setCurrentManager({
-        role: managerRole,
-        name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email?.split('@')[0] || 'Manager',
-        permissions: {
-          createCourses: true,
-          createTests: true,
-          createTestCorrections: true,
-          hostLiveSessions: true,
-          moderateContent: user.role === 'SENIOR_MANAGER' || user.role === 'ADMIN',
-          manageUsers: user.role === 'SENIOR_MANAGER' || user.role === 'ADMIN',
-          viewAnalytics: user.role === 'ADMIN', // Only admins can view analytics
-        },
-      })
+  if (authLoading || (isAuthenticated && !currentManager)) {
+    return <EmeraldLoader />
+  }
 
-      // Fetch manager statistics
-      fetchManagerStats()
-    }
-  }, [loading, user, isAuthenticated, isManager, router])
-
-  const fetchManagerStats = async () => {
-    try {
-      setStatsLoading(true)
-      // Use dedicated manager dashboard endpoint
-      const response = await apiClient.get('/manager/dashboard')
-
-      if (response.success && response.data) {
-        const data = response.data as any
-        setStats({
-          coursesCreated: data.stats?.courses || 0,
-          testsCreated: data.stats?.tests || 0,
-          liveSessionsHosted: data.stats?.liveSessions || 0,
-          studentsManaged: data.stats?.totalEnrollments || 0,
-          averageRating: data.stats?.userSatisfaction || 0,
-          totalRevenue: data.stats?.contentViews || 0,
-          monthlyGrowth: data.stats?.completionRate || 0,
-        })
-      }
-    } catch (error) {
-      console.error('Error fetching manager stats:', error)
-      // Keep default values (0) if API fails
-    } finally {
-      setStatsLoading(false)
-    }
+  if (!isAuthenticated || (!isManager && user?.role !== 'ADMIN') || !currentManager) {
+    return null
   }
 
   const getRoleInfo = (role: string) => {
@@ -158,17 +115,17 @@ export default function ManagerDashboard() {
   }
 
   const recentActivity: any[] = []
-
   const upcomingSessions: any[] = []
-
   const topCourses: any[] = []
 
-  if (loading || !currentManager) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-foreground">{t("common.loading", "Loading...")}</div>
-      </div>
-    )
+  const stats = {
+    coursesCreated: dashboardData?.stats?.courses || 0,
+    testsCreated: dashboardData?.stats?.tests || 0,
+    liveSessionsHosted: dashboardData?.stats?.liveSessions || 0,
+    studentsManaged: dashboardData?.stats?.totalEnrollments || 0,
+    averageRating: dashboardData?.stats?.userSatisfaction || 0,
+    totalRevenue: dashboardData?.stats?.contentViews || 0,
+    monthlyGrowth: dashboardData?.stats?.completionRate || 0,
   }
 
   const roleInfo = getRoleInfo(currentManager.role)
@@ -186,7 +143,7 @@ export default function ManagerDashboard() {
                 </div>
                 <div>
                   <h2 className="text-2xl font-bold">
-                    {t("manager.dashboard.welcome", "Welcome")}, {currentManager.name}
+                    {t("manager.dashboard.welcome", "Bienvenue")}, {currentManager.name}
                   </h2>
                   <Badge variant="outline" className="bg-white/10 text-white border-white/20 text-sm">
                     {roleInfo.label}

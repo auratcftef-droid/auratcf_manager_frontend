@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
 import { useLanguage } from "@/components/language-provider"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 import {
   Upload,
   File,
@@ -158,7 +159,7 @@ function ManagerBulkUploadPageContent() {
       senior: {
         role: "senior" as const,
         levelRestrictions: ["A1", "A2", "B1", "B2", "C1", "C2"], // Senior: A1-C2 full access
-        subscriptionRestrictions: ["Gratuit", "Essentiel", "Premium", "Pro+"], // Senior: All subscription tiers
+        subscriptionRestrictions: ["Gratuit", "Essentiel", "Premium", "Pro"], // Senior: All subscription tiers
       },
     }
 
@@ -305,7 +306,7 @@ function ManagerBulkUploadPageContent() {
         formData.append('title', bulkSettings.title || uploadFile.name.replace(/\.[^/.]+$/, ""))
         formData.append('description', `Manager uploaded ${contentType} content`)
         formData.append('level', bulkSettings.levels.length > 0 ? bulkSettings.levels[0] : "A1")
-        formData.append('subscriptionTier', mapSubscriptionTier(bulkSettings.subscription || "Gratuit"))
+        formData.append('subscriptionTier', mapSubscriptionTier(bulkSettings.subscriptions?.[0] || "Gratuit"))
         formData.append('category', mapCategory(bulkSettings.category || "GENERAL"))
         formData.append('contentType', mapContentType(contentType))
         
@@ -460,11 +461,7 @@ function ManagerBulkUploadPageContent() {
   }
 
   if (!currentManager) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-foreground">Loading...</div>
-      </div>
-    )
+    return <EmeraldLoader message={t("Chargement de l'espace gestionnaire...", "Loading manager workspace...")} />;
   }
 
   const ConfigIcon = currentConfig.icon
@@ -538,7 +535,7 @@ function ManagerBulkUploadPageContent() {
                         formData.append('title', bulkSettings.title || f.name.replace(/\.[^/.]+$/, ""))
                         formData.append('description', `Manager uploaded ${contentType} content`)
                         formData.append('level', bulkSettings.levels.length > 0 ? bulkSettings.levels[0] : "A1")
-                        formData.append('subscriptionTier', mapSubscriptionTier(bulkSettings.subscription || "Gratuit"))
+                        formData.append('subscriptionTier', mapSubscriptionTier(bulkSettings.subscriptions?.[0] || "Gratuit"))
                         formData.append('category', mapCategory(bulkSettings.category || "GENERAL"))
                         formData.append('contentType', mapContentType(contentType))
                         return formData
@@ -1064,8 +1061,8 @@ function ManagerBulkUploadPageContent() {
                   <div className="space-y-2">
                     <Label className="text-foreground">{t("Abonnement par défaut", "Default Subscription")}</Label>
                     <Select
-                      value={bulkSettings.subscription}
-                      onValueChange={(value) => setBulkSettings((prev) => ({ ...prev, subscription: value }))}
+                      value={bulkSettings.subscriptions[0] || ""}
+                      onValueChange={(value) => setBulkSettings((prev) => ({ ...prev, subscriptions: [value] }))}
                     >
                       <SelectTrigger className="bg-input border-gray-200 dark:border-gray-700 text-foreground">
                         <SelectValue placeholder={t("Sélectionner un abonnement", "Select a subscription")} />
@@ -1165,7 +1162,7 @@ function ManagerBulkUploadPageContent() {
                 >
                   {uploading ? (
                     <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                       {t("Téléchargement...", "Uploading...")}
                     </>
                   ) : (
@@ -1186,11 +1183,7 @@ function ManagerBulkUploadPageContent() {
 
 export default function ManagerBulkUploadPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-foreground">Loading...</div>
-      </div>
-    }>
+    <Suspense fallback={<EmeraldLoader message="Préparation de l'upload..." />}>
       <ManagerBulkUploadPageContent />
     </Suspense>
   )

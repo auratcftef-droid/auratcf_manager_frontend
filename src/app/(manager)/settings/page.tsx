@@ -12,8 +12,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useLanguage } from "@/components/language-provider"
 import { useAuth } from "@/hooks/useAuth"
 import apiClient from "@/lib/api-client"
-import { User, Bell, Shield, Globe, Save, Crown, BookOpen, AlertCircle, CheckCircle, Info, Loader2, X } from "lucide-react"
+import { User, Bell, Shield, Globe, Save, Crown, BookOpen, AlertCircle, CheckCircle, Info, X } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 
 interface ManagerRole {
   role: "junior" | "content" | "senior"
@@ -245,7 +246,7 @@ export default function ManagerSettings() {
           >
             {saving ? (
               <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                 {t("Sauvegarde...", "Saving...")}
               </>
             ) : (
@@ -292,10 +293,7 @@ export default function ManagerSettings() {
 
       {/* Loading State */}
       {loading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-          <span className="ml-2 text-muted-foreground">{t("Chargement des paramètres...", "Loading settings...")}</span>
-        </div>
+        <EmeraldLoader message={t("Chargement des paramètres...", "Loading settings...")} />
       ) : (
         <Tabs defaultValue="profile" className="space-y-6">
         <TabsList className="bg-card border border-gray-200 dark:border-gray-700">

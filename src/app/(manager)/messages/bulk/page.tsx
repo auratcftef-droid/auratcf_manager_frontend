@@ -71,7 +71,7 @@ function BulkMessagingPageInner() {
 
   const getAvailableLevels = (r: Role) => (r === "junior" ? ["A1", "A2", "B1"] : ["A1", "A2", "B1", "B2", "C1", "C2"])
   const getAvailableSubscriptions = (r: Role) =>
-    r === "junior" ? ["Free", "Essential"] : ["Free", "Essential", "Premium", "Pro+"]
+    r === "junior" ? ["Free", "Essential"] : ["Free", "Essential", "Premium", "Pro"]
 
   const roleInfo = useMemo(() => {
     switch (role) {

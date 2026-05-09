@@ -73,7 +73,7 @@ export default function SeniorManagerUpload() {
 
   // Senior Manager Capabilities - Full access + management features
   const allowedLevels = ["A1", "A2", "B1", "B2", "C1", "C2"]
-  const allowedSubscriptions = ["Gratuit", "Essentiel", "Premium", "Pro+"]
+  const allowedSubscriptions = ["Gratuit", "Essentiel", "Premium", "Pro"]
   const maxFiles = 50 // Increased capacity for senior managers
   const maxFileSize = 500 * 1024 * 1024 // 500MB limit for large projects
 

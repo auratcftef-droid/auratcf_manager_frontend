@@ -410,10 +410,10 @@ function JuniorManagerUploadContent() {
                                         <span>Premium - {t("Verrouillé", "Locked")}</span>
                                       </div>
                                     </SelectItem>
-                                    <SelectItem value="Pro+" disabled>
+                                    <SelectItem value="Pro" disabled>
                                       <div className="flex items-center space-x-2">
                                         <Lock className="w-3 h-3" />
-                                        <span>Pro+ - {t("Verrouillé", "Locked")}</span>
+                                        <span>Pro - {t("Verrouillé", "Locked")}</span>
                                       </div>
                                     </SelectItem>
                                   </SelectContent>

@@ -72,7 +72,7 @@ export default function Snapshot() {
         ])
         
         if (dashboardResponse.success && dashboardResponse.data) {
-          setDashboardData(dashboardResponse.data)
+          setDashboardData(dashboardResponse.data as DashboardData)
         }
         
         if (achievementsResponse.success && achievementsResponse.data) {
@@ -150,7 +150,7 @@ export default function Snapshot() {
         try {
           const response = await apiClient.get('/simulations/free-attempts/count')
           if (response.success && response.data) {
-            const data = response.data
+            const data = response.data as any
             setSimData({
               remaining: data.remainingSimulations === -1 ? Infinity : data.remainingSimulations || 0,
               total: data.maxSimulations === -1 ? Infinity : data.maxSimulations || 5,
@@ -194,7 +194,7 @@ export default function Snapshot() {
         case 'FREE': return lang === "fr" ? "Gratuit" : "Free"
         case 'ESSENTIAL': return lang === "fr" ? "Essentiel" : "Essential"
         case 'PREMIUM': return "Premium"
-        case 'PRO': return "Pro+"
+        case 'PRO': return "Pro"
         default: return tier
       }
     }

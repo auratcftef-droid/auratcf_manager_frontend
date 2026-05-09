@@ -1,490 +1,585 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useMemo } from "react"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
+} from "@/components/ui/table"
+import { 
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { 
+  Search, 
+  User, 
+  MoreVertical, 
+  Calendar,
+  Filter,
+  Download,
+  Eye,
+  Edit,
+  Trash2,
+  Mail,
+  Phone,
+  MapPin,
+  BookOpen,
+  Award,
+  TrendingUp,
+  Users,
+  Clock,
+  CheckCircle,
+  XCircle,
+  AlertCircle
+} from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
 import { useAuth } from "@/contexts/AuthContext"
 import apiClient from "@/lib/api-client"
-import { Search, Mail, MessageCircle, Award, TrendingUp, Users, BookOpen } from "lucide-react"
+import MessageIcon from "@/components/MessageIcon"
+import useSWR from 'swr'
+import { EmeraldLoader } from "@/components/EmeraldLoader"
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
-export default function StudentManagement() {
+const fetcher = (url: string) => apiClient.get(url).then(res => res)
+
+interface Student {
+  id: string
+  firstName: string
+  lastName: string
+  email: string
+  phone?: string
+  address?: string
+  level: string
+  subscription: string
+  language: string
+  progress: number
+  status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED'
+  lastActivity?: string
+  enrollments: number
+  testAttempts: number
+  averageScore: number
+  createdAt: string
+  achievements: any[]
+  profileImage?: string
+}
+
+export default function ManagerStudentsPage() {
   const { t } = useLanguage()
   const { user, isAuthenticated, isManager, isAdmin } = useAuth()
+  const router = useRouter()
+  
   const [searchTerm, setSearchTerm] = useState("")
+  const [debouncedSearch, setDebouncedSearch] = useState("")
+  const [page, setPage] = useState(1)
+  const [limit, setLimit] = useState(10)
+
+  // Simple debounce effect
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchTerm)
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [searchTerm])
+  
   const [selectedLevels, setSelectedLevels] = useState<string[]>([])
   const [selectedSubscriptions, setSelectedSubscriptions] = useState<string[]>([])
-  const [currentManager, setCurrentManager] = useState<string>("junior")
-  const [students, setStudents] = useState<any[]>([])
+  const [students, setStudents] = useState<Student[]>([])
   const [loading, setLoading] = useState(true)
+  const [paginationData, setPaginationData] = useState({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 0
+  })
+
+  // Fetch stats from global analytics
+  const { data: statsResponse } = useSWR(
+    isAuthenticated && (isManager || isAdmin) ? '/admin/statistics' : null,
+    fetcher
+  )
+
   const [stats, setStats] = useState({
     totalStudents: 0,
     activeStudents: 0,
     averageProgress: 0,
-    totalEnrollments: 0
+    totalEnrollments: 0,
+    completedCourses: 0,
+    eligibleTCF: 0
   })
 
+  // Dynamic API endpoint based on manager role
+  const getApiEndpoint = () => {
+    const baseParams = `page=${page}&limit=${limit}&search=${debouncedSearch}`
+    
+    if (isManager && !isAdmin) {
+      return `/manager/students?${baseParams}`
+    } else {
+      return `/admin/users?role=STUDENT&${baseParams}`
+    }
+  }
+
+  // Fetch students from backend using SWR with dynamic endpoint
+  const { data: response, isLoading: swrLoading, error: swrError } = useSWR(
+    isAuthenticated && (isManager || isAdmin) ? getApiEndpoint() : null,
+    fetcher
+  )
+
+  // Update stats when response changes
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    const roleParam = params.get("role")
-    const stored = localStorage.getItem("managerRole")
-    const role = (roleParam || stored || "junior").toLowerCase()
-    // Keep admin role as admin, don't normalize to senior
-    const normalizedRole = role
-    setCurrentManager(["junior", "content", "senior", "admin"].includes(normalizedRole) ? normalizedRole : "junior")
-  }, [])
+    if (statsResponse?.success && statsResponse?.data) {
+      const data = statsResponse.data as any
+      setStats(prev => ({
+        ...prev,
+        totalStudents: data.totalUsers || 0,
+        activeStudents: data.totalUsers || 0, // Fallback if active not provided
+        monthlyGrowth: data.monthlyGrowth
+      }))
+    }
+  }, [statsResponse])
 
-  // Fetch students from backend
   useEffect(() => {
-    const fetchStudents = async () => {
-      if (!isAuthenticated || (!isManager && !isAdmin)) return
+    if (response?.success && response?.data) {
+      const studentsData = Array.isArray(response.data) ? response.data : []
+      
+      const transformedStudents: Student[] = studentsData.map((student: any) => ({
+        id: student.id,
+        firstName: student.firstName || '',
+        lastName: student.lastName || '',
+        email: student.email,
+        phone: student.phone,
+        address: student.address,
+        level: student.level || 'A1',
+        subscription: student.subscriptionTier || 'FREE',
+        language: student.language || 'French',
+        progress: student.progress || 0,
+        status: student.status || 'ACTIVE',
+        lastActivity: student.lastLoginAt || student.lastActivityAt,
+        enrollments: student._count?.courseEnrollments || 0,
+        testAttempts: student._count?.testAttempts || 0,
+        averageScore: student.averageScore || 0,
+        createdAt: student.createdAt,
+        achievements: student.achievements || [],
+        profileImage: student.profileImage
+      }))
 
-      try {
-        setLoading(true)
-
-        // Use appropriate endpoint based on role
-        let endpoint = '/admin/users'
-        let params: any = { role: 'STUDENT' }
-
-        if (isManager && !isAdmin) {
-          endpoint = '/manager/students'
-          params = {}
-        }
-
-        const response = await apiClient.get(endpoint, { params })
-
-        if (response.success && response.data) {
-          const studentsData = Array.isArray(response.data) ? response.data :
-                              Array.isArray((response.data as any).users) ? (response.data as any).users :
-                              Array.isArray((response.data as any).data) ? (response.data as any).data : []
-
-          // Transform data to match component expectations
-          const transformedStudents = studentsData.map((student: any) => ({
-            id: student.id,
-            name: `${student.firstName || ''} ${student.lastName || ''}`.trim() || student.email,
-            email: student.email,
-            level: student.level || 'A1',
-            subscription: student.subscriptionTier || 'FREE',
-            progress: student.progress || 0,
-            lastActivity: student.lastLoginAt || student.lastActivityAt,
-            enrollments: student._count?.courseEnrollments || 0,
-            testAttempts: student._count?.testAttempts || 0,
-            averageScore: student.averageScore || 0,
-            status: student.status,
-            createdAt: student.createdAt,
-            achievements: student.achievements || []
-          }))
-
-          setStudents(transformedStudents)
-
-          // Calculate stats
-          const activeStudents = transformedStudents.filter((s: any) => s.status === 'ACTIVE').length
-          const totalProgress = transformedStudents.reduce((acc: number, s: any) => acc + (s.progress || 0), 0)
-          const totalEnrollments = transformedStudents.reduce((acc: number, s: any) => acc + (s.enrollments || 0), 0)
-
-          setStats({
-            totalStudents: transformedStudents.length,
-            activeStudents,
-            averageProgress: transformedStudents.length > 0 ? Math.round(totalProgress / transformedStudents.length) : 0,
-            totalEnrollments
-          })
-        }
-      } catch (error) {
-        console.error('Error fetching students:', error)
-      } finally {
-        setLoading(false)
+      setStudents(transformedStudents)
+      
+      const res = response as any
+      if (res.pagination) {
+        setPaginationData(res.pagination)
       }
+
+      setLoading(false)
+    }
+  }, [response])
+
+  useEffect(() => {
+    if (swrError) {
+      setLoading(false)
+    }
+  }, [swrError])
+
+  // Filter students based on search and filters
+  // No local filtering needed anymore, but keeping current filteredStudents for compatibility with the map below
+  // In a real server-side search, filteredStudents is just the `students` list from backend
+  const filteredStudents = students
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'ACTIVE':
+        return <CheckCircle className="w-4 h-4 text-green-500" />
+      case 'INACTIVE':
+        return <XCircle className="w-4 h-4 text-gray-400" />
+      case 'SUSPENDED':
+        return <AlertCircle className="w-4 h-4 text-red-500" />
+      default:
+        return <AlertCircle className="w-4 h-4 text-gray-400" />
+    }
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'ACTIVE':
+        return 'bg-green-100 text-green-800'
+      case 'INACTIVE':
+        return 'bg-gray-100 text-gray-800'
+      case 'SUSPENDED':
+        return 'bg-red-100 text-red-800'
+      default:
+        return 'bg-gray-100 text-gray-800'
+    }
+  }
+
+  const getSubscriptionColor = (subscription: string, userRole?: string) => {
+    // Admin and managers don't need subscriptions
+    if (userRole === 'ADMIN' || userRole === 'JUNIOR_MANAGER' || userRole === 'SENIOR_MANAGER') {
+      return "bg-gray-100 text-gray-800"
     }
 
-    fetchStudents()
-  }, [isAuthenticated, isManager, isAdmin])
-
-  const getSubscriptionColor = (subscription: string) => {
     switch (subscription) {
-      case "Essential":
-        return "bg-blue-500/10 text-blue-400 border-blue-500/20"
-      case "Premium":
-        return "bg-orange-500/10 text-orange-400 border-orange-500/20"
-      case "Pro+":
-        return "bg-purple-500/10 text-purple-400 border-purple-500/20"
+      case "FREE":
+      case "GRATUIT":
+        return "bg-green-100 text-green-800"
+      case "ESSENTIEL":
+        return "bg-blue-100 text-blue-800"
+      case "PREMIUM":
+        return "bg-orange-100 text-orange-800"
+      case "PRO_PLUS":
+        return "bg-purple-100 text-purple-800"
       default:
-        return "bg-gray-500/10 text-gray-400 border-gray-500/20"
+        return "bg-gray-100 text-gray-800"
     }
   }
 
-  const getLevelColor = (level: string) => {
-    switch (level) {
-      case "A1":
-      case "A2":
-        return "bg-green-500/10 text-green-400 border-green-500/20"
-      case "B1":
-      case "B2":
-        return "bg-blue-500/10 text-blue-400 border-blue-500/20"
-      case "C1":
-      case "C2":
-        return "bg-purple-500/10 text-purple-400 border-purple-500/20"
-      default:
-        return "bg-gray-500/10 text-gray-400 border-gray-500/20"
-    }
+  const handleViewProfile = (student: Student) => {
+    router.push(`/manager/students/${student.id}`)
   }
 
-  const getAvailableLevels = (role: string) => {
-    switch (role) {
-      case "junior":
-        return ["A1", "A2", "B1"]
-      case "content":
-      case "senior":
-      case "admin":
-        return ["A1", "A2", "B1", "B2", "C1", "C2"]
-      default:
-        return ["A1", "A2", "B1"]
-    }
+  const handleEditStudent = (student: Student) => {
+    // TODO: Implement edit functionality
+    console.log('Edit student:', student)
   }
 
-  const getAvailableSubscriptions = (role: string) => {
-    switch (role) {
-      case "junior":
-        return ["Free", "Essential"]
-      case "content":
-      case "senior":
-      case "admin":
-        return ["Free", "Essential", "Premium", "Pro+"]
-      default:
-        return ["Free", "Essential"]
-    }
+  const handleDeleteStudent = (student: Student) => {
+    // TODO: Implement delete functionality
+    console.log('Delete student:', student)
   }
 
-  const toggleLevelSelection = (level: string) => {
-    setSelectedLevels((prev) => (prev.includes(level) ? prev.filter((l) => l !== level) : [...prev, level]))
+  if (loading || swrLoading) {
+    return <EmeraldLoader message={t("Chargement des étudiants...", "Loading students...")} />
   }
-
-  const toggleSubscriptionSelection = (subscription: string) => {
-    setSelectedSubscriptions((prev) =>
-      prev.includes(subscription) ? prev.filter((s) => s !== subscription) : [...prev, subscription],
-    )
-  }
-
-  const filteredStudents = (students || []).filter((student) => {
-    if (!student) return false
-    const matchesSearch =
-      (student.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (student.email || '').toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesLevel = selectedLevels.length === 0 || selectedLevels.includes(student.level)
-    const matchesSubscription =
-      selectedSubscriptions.length === 0 || selectedSubscriptions.includes(student.subscription)
-    return matchesSearch && matchesLevel && matchesSubscription
-  })
 
   return (
-    <div className="space-y-6">
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">{t("Gestion des étudiants", "Student Management")}</h1>
-          <p className="text-muted-foreground">
-            {t("Suivez et gérez vos étudiants", "Track and manage your students")}
-          </p>
-        </div>
-        <div className="flex space-x-3">
-          <Button
-            className="bg-blue-600 hover:bg-blue-700 text-white"
-            onClick={() => {
-              // Check if user is admin and redirect to admin section
-              const originalRole = localStorage.getItem("managerRole") || currentManager
-              const baseUrl = originalRole === "admin" ? "/admin/messages/bulk" : "/manager/messages/bulk"
-              const url = new URL(baseUrl, window.location.origin)
-              if (originalRole !== "admin") {
-                url.searchParams.set("role", originalRole)
-              }
-              window.location.href = url.toString()
-            }}
-          >
-            <Mail className="w-4 h-4 mr-2" />
-            {t("Message groupé", "Bulk Message")}
-          </Button>
-        </div>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="bg-card border-gray-200 dark:border-gray-700">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("Étudiants totaux", "Total Students")}
-            </CardTitle>
-            <Users className="h-4 w-4 text-blue-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">{loading ? '...' : stats.totalStudents}</div>
-            <p className="text-xs text-blue-400 flex items-center mt-1">
-              <TrendingUp className="w-3 h-3 mr-1" />
-              {stats.activeStudents} {t("actifs", "active")}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card border-gray-200 dark:border-gray-700">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("Progression moyenne", "Average Progress")}
-            </CardTitle>
-            <TrendingUp className="h-4 w-4 text-green-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">
-              {loading ? '...' : `${stats.averageProgress}%`}
+      <div className="bg-white border-b border-gray-200">
+        <div className="px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Students List</h1>
+              <p className="text-sm text-gray-600 mt-1">Home / Students</p>
             </div>
-            <p className="text-xs text-green-400 flex items-center mt-1">
-              <TrendingUp className="w-3 h-3 mr-1" />
-              {t("Progression globale", "Overall progress")}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card border-gray-200 dark:border-gray-700">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("Cours complétés", "Courses Completed")}
-            </CardTitle>
-            <BookOpen className="h-4 w-4 text-purple-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">
-              {loading ? '...' : stats.totalEnrollments}
-            </div>
-            <p className="text-xs text-purple-400 flex items-center mt-1">
-              <TrendingUp className="w-3 h-3 mr-1" />
-              {t("Inscriptions totales", "Total enrollments")}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card border-gray-200 dark:border-gray-700">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("Simulations proposées", "Proposed Simulations")}
-            </CardTitle>
-            <Award className="h-4 w-4 text-orange-400" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">
-              {students.filter(s => s.level === "B1" || s.level === "B2" || s.level === "C1").length}
-            </div>
-            <p className="text-xs text-orange-400 flex items-center mt-1">
-              <Award className="w-3 h-3 mr-1" />
-              {t("Éligibles TCF/TEF", "TCF/TEF Eligible")}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Enhanced Search and Filters */}
-      <Card className="bg-card border-gray-200 dark:border-gray-700">
-        <CardContent className="p-6 space-y-4">
-          <div className="flex-1">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input
-                placeholder={t("Rechercher un étudiant...", "Search student...")}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 bg-input border-gray-200 dark:border-gray-700 text-foreground"
+            <div className="flex items-center space-x-3">
+              <MessageIcon 
+                className="bg-purple-600 hover:bg-purple-700 text-white"
+                size="md"
+                variant="default"
               />
             </div>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">
-                {t("Filtrer par niveaux", "Filter by Levels")}
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {getAvailableLevels(currentManager).map((level) => (
-                  <button
-                    key={level}
-                    type="button"
-                    onClick={() => toggleLevelSelection(level)}
-                    className={`p-2 rounded-md border text-sm font-medium transition-colors ${
-                      selectedLevels.includes(level)
-                        ? "bg-blue-600 border-blue-500 text-white"
-                        : "bg-card border-gray-200 dark:border-gray-700 text-foreground hover:bg-muted"
-                    }`}
-                  >
-                    {level}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">
-                {t("Filtrer par abonnements", "Filter by Subscriptions")}
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {getAvailableSubscriptions(currentManager).map((subscription) => (
-                  <button
-                    key={subscription}
-                    type="button"
-                    onClick={() => toggleSubscriptionSelection(subscription)}
-                    className={`p-2 rounded-md border text-sm font-medium transition-colors ${
-                      selectedSubscriptions.includes(subscription)
-                        ? "bg-green-600 border-green-500 text-white"
-                        : "bg-card border-gray-200 dark:border-gray-700 text-foreground hover:bg-muted"
-                    }`}
-                  >
-                    {subscription}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {(selectedLevels.length > 0 || selectedSubscriptions.length > 0) && (
-            <div className="flex flex-wrap gap-2">
-              {selectedLevels.map((level) => (
-                <Badge key={level} className="bg-blue-500/10 text-blue-400 border-blue-500/20">
-                  {level}
-                </Badge>
-              ))}
-              {selectedSubscriptions.map((subscription) => (
-                <Badge key={subscription} className="bg-green-500/10 text-green-400 border-green-500/20">
-                  {subscription}
-                </Badge>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Students List */}
-      {loading ? (
-        <div className="grid grid-cols-1 gap-4">
-          {[1, 2, 3].map((i) => (
-            <Card key={i} className="bg-card border-gray-200 dark:border-gray-700">
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-4">
-                    <div className="w-12 h-12 rounded-full bg-gray-200 dark:bg-gray-700 animate-pulse"></div>
-                    <div>
-                      <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-32 mb-2 animate-pulse"></div>
-                      <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded w-48 animate-pulse"></div>
-                    </div>
-                  </div>
-                  <div className="flex space-x-2">
-                    <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
-                    <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-20 animate-pulse"></div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
         </div>
-      ) : filteredStudents.length === 0 ? (
-        <div className="text-center py-12">
-          <Users className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-foreground mb-2">{t("Aucun étudiant", "No students")}</h3>
-          <p className="text-muted-foreground mb-4">{t("Aucun étudiant trouvé avec les critères sélectionnés", "No students found with the selected criteria")}</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4">
-          {filteredStudents.map((student) => (
-            <Card key={student.id} className="bg-card border-gray-200 dark:border-gray-700">
+      </div>
+
+      <div className="p-6">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <Card className="bg-white border border-gray-200">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <img
-                    src={student.avatar || "/placeholder.svg"}
-                    alt={student.name}
-                    className="w-12 h-12 rounded-full"
-                  />
-                  <div>
-                    <h3 className="text-foreground font-semibold">{student.name}</h3>
-                    <p className="text-muted-foreground text-sm">{student.email}</p>
-                    <div className="flex items-center space-x-2 mt-1">
-                      <Badge className={`text-xs ${getLevelColor(student.level)}`}>{student.level}</Badge>
-                      <Badge className={`text-xs ${getSubscriptionColor(student.subscription)}`}>
-                        {student.subscription}
-                      </Badge>
-                    </div>
-                  </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Total Students</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.totalStudents}</p>
                 </div>
-
-                <div className="flex items-center space-x-8">
-                  <div className="text-center">
-                    <div className="text-foreground font-semibold">{student.progress}%</div>
-                    <div className="text-muted-foreground text-xs">{t("Progression", "Progress")}</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-foreground font-semibold">{student.enrollments || 0}</div>
-                    <div className="text-muted-foreground text-xs">{t("Cours", "Courses")}</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-foreground font-semibold">{student.testAttempts || 0}</div>
-                    <div className="text-muted-foreground text-xs">{t("Tests", "Tests")}</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-green-400 font-semibold">{student.averageScore || 0}%</div>
-                    <div className="text-muted-foreground text-xs">{t("Score", "Score")}</div>
-                  </div>
-                </div>
-
-                <div className="flex space-x-2">
-                  <Button
-                    size="sm"
-                    className="bg-blue-600 hover:bg-blue-700"
-                    onClick={() => {
-                      // Check if user is admin and redirect to admin section
-                      const originalRole = localStorage.getItem("managerRole") || currentManager
-                      const baseUrl = originalRole === "admin" ? "/admin/messages/compose" : "/manager/messages/compose"
-                      const url = new URL(baseUrl, window.location.origin)
-                      url.searchParams.set("to", student.id)
-                      url.searchParams.set("name", student.name)
-                      if (originalRole !== "admin") {
-                        url.searchParams.set("role", originalRole)
-                      }
-                      window.location.href = url.toString()
-                    }}
-                  >
-                    <MessageCircle className="w-4 h-4 mr-1" />
-                    {t("Message", "Message")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="border-gray-200 dark:border-gray-700 text-foreground bg-transparent"
-                    onClick={() => {
-                      const url = new URL("/admin/users", window.location.origin)
-                      url.searchParams.set("search", student.email)
-                      window.location.href = url.toString()
-                    }}
-                  >
-                    {t("Profil", "Profile")}
-                  </Button>
+                <div className="p-3 bg-blue-100 rounded-full">
+                  <Users className="w-6 h-6 text-blue-600" />
                 </div>
               </div>
-
-              {student.achievements.length > 0 && (
-                <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <div className="flex items-center space-x-2">
-                    <Award className="w-4 h-4 text-yellow-400" />
-                    <span className="text-muted-foreground text-sm">{t("Réalisations", "Achievements")}:</span>
-                    <div className="flex space-x-2">
-                      {student.achievements.map((achievement: string, index: number) => (
-                        <Badge key={index} className="bg-yellow-500/10 text-yellow-400 border-yellow-500/20 text-xs">
-                          {achievement}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
             </CardContent>
-            </Card>
-          ))}
+          </Card>
+
+          <Card className="bg-white border border-gray-200">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Active Students</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.activeStudents}</p>
+                </div>
+                <div className="p-3 bg-green-100 rounded-full">
+                  <CheckCircle className="w-6 h-6 text-green-600" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white border border-gray-200">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Average Progress</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.averageProgress}%</p>
+                </div>
+                <div className="p-3 bg-purple-100 rounded-full">
+                  <TrendingUp className="w-6 h-6 text-purple-600" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-white border border-gray-200">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Eligible TCF/TEF</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.eligibleTCF}</p>
+                </div>
+                <div className="p-3 bg-orange-100 rounded-full">
+                  <Award className="w-6 h-6 text-orange-600" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
-      )}
+
+        {/* Students Table */}
+        <Card className="bg-white border border-gray-200">
+          <CardHeader className="px-6 py-4 border-b border-gray-200">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-lg font-semibold text-gray-900">Students Information</CardTitle>
+              <div className="flex items-center space-x-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                  <Input
+                    placeholder="Search by name or email"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 w-64"
+                  />
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="flex items-center space-x-2">
+                      <Filter className="w-4 h-4" />
+                      <span>Last 30 days</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent>
+                    <DropdownMenuItem>Last 7 days</DropdownMenuItem>
+                    <DropdownMenuItem>Last 30 days</DropdownMenuItem>
+                    <DropdownMenuItem>Last 90 days</DropdownMenuItem>
+                    <DropdownMenuItem>All time</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-gray-50">
+                  <TableHead className="w-12">
+                    <input type="checkbox" className="rounded border-gray-300" />
+                  </TableHead>
+                  <TableHead className="font-semibold text-gray-900">Student Name</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Email</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Level</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Subscription</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Language</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Progress</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Status</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Enrollments</TableHead>
+                  <TableHead className="font-semibold text-gray-900">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredStudents.map((student) => (
+                  <TableRow key={student.id} className="hover:bg-gray-50">
+                    <TableCell>
+                      <input type="checkbox" className="rounded border-gray-300" />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-3">
+                        <Avatar className="w-8 h-8">
+                          <AvatarImage src={student.profileImage} />
+                          <AvatarFallback className="bg-purple-100 text-purple-600 text-sm font-medium">
+                            {student.firstName.charAt(0)}{student.lastName.charAt(0)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="font-medium text-gray-900">
+                            {student.firstName} {student.lastName}
+                          </p>
+                          <p className="text-sm text-gray-500">#{student.id.slice(-6)}</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-2">
+                        <Mail className="w-4 h-4 text-gray-400" />
+                        <span className="text-sm text-gray-900">{student.email}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-medium">
+                        {student.level}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge className={`${getSubscriptionColor(student.subscription)} font-medium`}>
+                        {student.subscription}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-sm text-gray-900">{student.language}</span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-2">
+                        <div className="w-16 bg-gray-200 rounded-full h-2">
+                          <div 
+                            className="bg-blue-600 h-2 rounded-full" 
+                            style={{ width: `${student.progress}%` }}
+                          ></div>
+                        </div>
+                        <span className="text-sm text-gray-900">{student.progress}%</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-2">
+                        {getStatusIcon(student.status)}
+                        <Badge className={`${getStatusColor(student.status)} font-medium`}>
+                          {student.status}
+                        </Badge>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-sm text-gray-900">{student.enrollments}</span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center space-x-2">
+                        <MessageIcon
+                          contactId={student.id}
+                          size="sm"
+                          variant="ghost"
+                          className="hover:bg-blue-50"
+                        />
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleViewProfile(student)}
+                          className="p-2 hover:bg-green-50"
+                        >
+                          <Eye className="w-4 h-4 text-green-600" />
+                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button size="sm" variant="ghost" className="p-2 hover:bg-gray-50">
+                              <MoreVertical className="w-4 h-4 text-gray-600" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleEditStudent(student)}>
+                              <Edit className="w-4 h-4 mr-2" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              onClick={() => handleDeleteStudent(student)}
+                              className="text-red-600"
+                            >
+                              <Trash2 className="w-4 h-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          
+          <div className="px-6 py-4 flex items-center justify-between border-t border-gray-200">
+            <div className="text-sm text-gray-500">
+              Showing {((page - 1) * limit) + 1} to {Math.min(page * limit, paginationData.total)} of {paginationData.total} students
+            </div>
+            
+            <div className="flex items-center space-x-6">
+              <div className="flex items-center space-x-2">
+                <span className="text-sm text-gray-500 whitespace-nowrap">Rows per page</span>
+                <Select
+                  value={limit.toString()}
+                  onValueChange={(val) => {
+                    setLimit(parseInt(val))
+                    setPage(1)
+                  }}
+                >
+                  <SelectTrigger className="w-20">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">10</SelectItem>
+                    <SelectItem value="20">20</SelectItem>
+                    <SelectItem value="50">50</SelectItem>
+                    <SelectItem value="100">100</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Pagination className="w-auto">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious 
+                      onClick={() => setPage(p => Math.max(1, p - 1))}
+                      className={page === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    />
+                  </PaginationItem>
+                  
+                  {Array.from({ length: Math.min(5, paginationData.totalPages) }, (_, i) => {
+                    // Simple pagination logic for now
+                    const pageNum = i + 1
+                    return (
+                      <PaginationItem key={pageNum}>
+                        <PaginationLink 
+                          isActive={page === pageNum}
+                          onClick={() => setPage(pageNum)}
+                          className="cursor-pointer"
+                        >
+                          {pageNum}
+                        </PaginationLink>
+                      </PaginationItem>
+                    )
+                  })}
+
+                  {paginationData.totalPages > 5 && <PaginationEllipsis />}
+                  
+                  <PaginationItem>
+                    <PaginationNext 
+                      onClick={() => setPage(p => Math.min(paginationData.totalPages, p + 1))}
+                      className={page === paginationData.totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            </div>
+          </div>
+        </CardContent>
+        </Card>
+      </div>
     </div>
   )
 }

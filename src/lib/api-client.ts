@@ -1,4 +1,6 @@
 import axios from 'axios'
+import { getDeviceId } from './device-id'
+
 
 // Types for API responses
 export interface ApiResponse<T = any> {
@@ -36,8 +38,8 @@ class ApiClient {
   constructor() {
     // Get API URL from environment variables (works in both client and server)
     const apiUrl = typeof window !== 'undefined'
-      ? (window as any).__NEXT_PUBLIC_API_URL__ || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
-      : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
+      ? (window as any).__NEXT_PUBLIC_API_URL__ || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/'
+      : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api/'
 
     // Warn if using localhost in production
     if (typeof window !== 'undefined' && apiUrl.includes('localhost') && window.location.hostname !== 'localhost') {
@@ -46,7 +48,8 @@ class ApiClient {
       console.error('⚠️ Expected format: https://your-backend.onrender.com/api')
     }
 
-    console.log('🔧 API Client initialized with baseURL:', apiUrl)
+    console.log('🔧 Manager API Client initialized with baseURL:', apiUrl)
+    console.log('🚪 Connected to API Gateway (Microservices Architecture)')
 
     this.client = axios.create({
       baseURL: apiUrl,
@@ -59,67 +62,50 @@ class ApiClient {
 
     // Load tokens from localStorage on initialization
     if (typeof window !== 'undefined') {
-      // Try different token storage keys in order of preference
-      this.accessToken = localStorage.getItem('access_token') ||
-        localStorage.getItem('tcf_tef_admin_session') ||
-        localStorage.getItem('tcf_tef_session')
-      this.refreshToken = localStorage.getItem('refresh_token')
-
-      // If we found a session, try to parse it
-      if (!this.accessToken) {
-        const adminSession = localStorage.getItem('tcf_tef_admin_session')
-        if (adminSession) {
-          try {
-            const sessionData = JSON.parse(adminSession)
-            this.accessToken = sessionData.accessToken || sessionData.token
-            this.refreshToken = sessionData.refreshToken
-          } catch (e) {
-            console.warn('Failed to parse admin session:', e)
-          }
+      // Use consistent session key
+      const sessionStr = localStorage.getItem('tcf_tef_session')
+      if (sessionStr) {
+        try {
+          const sessionData = JSON.parse(sessionStr)
+          this.accessToken = sessionData.accessToken || sessionData.token
+          this.refreshToken = sessionData.refreshToken
+          console.log('🔑 Manager session loaded from localStorage')
+        } catch (e) {
+          console.warn('⚠️ Failed to parse manager session:', e)
         }
       }
 
-      // Also check for JWT token in cookies
+      // Fallback to basic keys if needed
       if (!this.accessToken) {
-        const cookies = document.cookie.split(';')
-        for (const cookie of cookies) {
-          const [name, value] = cookie.trim().split('=')
-          if (name === 'auth_token' || name === 'jwt_token') {
-            this.accessToken = value
-            break
-          }
-        }
-      }
-
-      // TEMPORARY FIX: If no token found, create one for student
-      if (!this.accessToken) {
-        console.log('🔧 No token found, creating temporary student token...')
-        const tempToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6ImNtaDkxczVsNzAwMDQxZXI4ZHJhb3BkNHEiLCJ1c2VySWQiOiJjbWg5MXM1bDcwMDA0MWVyOGRyYW9wZDRxIiwiZW1haWwiOiJ0aW1hY2xhdWRlQGdtYWlsLmNvbSIsInJvbGUiOiJTVFVERU5UIiwic3Vic2NyaXB0aW9uVGllciI6IkZSRUUiLCJ0eXBlIjoiYWNjZXNzIiwiaWF0IjoxNzYxNzcxODU2LCJleHAiOjE3NjE4NTgyNTYsImF1ZCI6InRjZi10ZWYtYXBwIiwiaXNzIjoidGNmLXRlZi1hcGkifQ.WA45LSmBH-Jbd5sm87tHB4ggdNzM1owFNFO95fxJlug'
-        this.accessToken = tempToken
-        localStorage.setItem('access_token', tempToken)
+        this.accessToken = localStorage.getItem('access_token')
+        this.refreshToken = localStorage.getItem('refresh_token')
       }
 
       if (this.accessToken) {
         this.setAuthHeader(this.accessToken)
-        console.log('🔑 Token loaded and set in API client')
-      } else {
-        console.warn('⚠️ No authentication token found')
+        console.log('🔑 Authorization header set')
       }
     }
 
     // Request interceptor to add auth token
     this.client.interceptors.request.use(
       (config: any) => {
-        if (this.accessToken && config.headers) {
-          config.headers.Authorization = `Bearer ${this.accessToken}`
-          console.log('🔑 Adding auth token to request:', this.accessToken.substring(0, 20) + '...')
-        } else {
-          console.log('⚠️ No auth token available for request')
+        if (config.headers) {
+          config.headers['X-Device-Id'] = getDeviceId();
+          config.headers['X-Lang'] = typeof window !== 'undefined' ? localStorage.getItem('lang') || 'fr' : 'fr';
+
+          if (this.accessToken) {
+            config.headers.Authorization = `Bearer ${this.accessToken}`
+            console.log('🔑 Adding auth token to request:', this.accessToken.substring(0, 20) + '...')
+          } else {
+            console.log('⚠️ No auth token available for request')
+          }
         }
         return config
       },
       (error: any) => Promise.reject(error)
     )
+
 
     // Response interceptor for token refresh with enhanced retry logic
     this.client.interceptors.response.use(
@@ -307,8 +293,9 @@ class ApiClient {
 
   // Generic API methods
   async get<T>(url: string, config?: any): Promise<ApiResponse<T>> {
+    const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
     try {
-      const response = await this.client.get(url, config)
+      const response = await this.client.get(cleanUrl, config)
       return response.data as ApiResponse<T>
     } catch (error: any) {
       const status = error.response?.status || error.code || 'NETWORK_ERROR';
@@ -364,8 +351,9 @@ class ApiClient {
   }
 
   async post<T>(url: string, data?: any, config?: any): Promise<ApiResponse<T>> {
+    const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
     try {
-      const response = await this.client.post(url, data, config)
+      const response = await this.client.post(cleanUrl, data, config)
       return response.data as ApiResponse<T>
     } catch (error: any) {
       const errorData = error.response?.data || {};
@@ -426,8 +414,9 @@ class ApiClient {
   }
 
   async put<T>(url: string, data?: any, config?: any): Promise<ApiResponse<T>> {
+    const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
     try {
-      const response = await this.client.put(url, data, config)
+      const response = await this.client.put(cleanUrl, data, config)
       return response.data as ApiResponse<T>
     } catch (error: any) {
       console.error('❌ PUT Error:', {
@@ -463,8 +452,9 @@ class ApiClient {
   }
 
   async patch<T>(url: string, data?: any, config?: any): Promise<ApiResponse<T>> {
+    const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
     try {
-      const response = await this.client.patch(url, data, config)
+      const response = await this.client.patch(cleanUrl, data, config)
       return response.data as ApiResponse<T>
     } catch (error: any) {
       console.error('❌ PATCH Error:', {
@@ -500,8 +490,9 @@ class ApiClient {
   }
 
   async delete<T>(url: string, config?: any): Promise<ApiResponse<T>> {
+    const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
     try {
-      const response = await this.client.delete(url, config)
+      const response = await this.client.delete(cleanUrl, config)
       return response.data as ApiResponse<T>
     } catch (error: any) {
       console.error('❌ DELETE Error:', {
@@ -1276,7 +1267,7 @@ class ApiClient {
 
   // AI Chat methods
   async sendChatMessage(message: string): Promise<ApiResponse<any>> {
-    return this.post('/ai/chat', { message })
+    return this.post('/ai-chat/message', { message })
   }
 
   async getChatHistory(limit?: number): Promise<ApiResponse<any>> {

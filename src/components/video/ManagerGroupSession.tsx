@@ -1,12 +1,11 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { VideoGrid } from "@/components/video-grid"
 import { ChatPanel } from "@/components/chat-panel"
 import { SessionHeader } from "@/components/session-header"
-import { WhiteboardPanel } from "@/components/whiteboard-panel"
 import { ParticipantsPanel } from "@/components/participants-panel"
 import {
   Mic,
@@ -17,7 +16,6 @@ import {
   MessageSquare,
   PhoneOff,
   Users,
-  Presentation,
   Circle,
   Hand,
 } from "lucide-react"
@@ -103,19 +101,15 @@ interface ParticipantsApiResponse {
   profilePicture?: string
 }
 
-interface TutorVideoSessionProps {
-  onSessionEnd?: () => void
-}
-
-export function TutorVideoSession({ onSessionEnd }: TutorVideoSessionProps = {}) {
+export function ManagerGroupSession() {
   const params = useParams()
+  const router = useRouter()
   const { user } = useAuth()
   const sessionId = params?.id as string
 
   const [isMicOn, setIsMicOn] = useState(false)
   const [isVideoOn, setIsVideoOn] = useState(false)
   const [isChatOpen, setIsChatOpen] = useState(false)
-  const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false)
   const [isParticipantsOpen, setIsParticipantsOpen] = useState(false)
   const [isRecording, setIsRecording] = useState(false)
   const [isScreenSharing, setIsScreenSharing] = useState(false)
@@ -1145,29 +1139,23 @@ export function TutorVideoSession({ onSessionEnd }: TutorVideoSessionProps = {})
       console.error("❌ Failed to leave session:", error)
     }
 
-    // Call the onSessionEnd callback if provided
-    if (onSessionEnd) {
-      onSessionEnd()
-    } else {
-      // Fallback to role-based redirection
-      const userRole = user?.role
-      
-      switch (userRole) {
-        case "STUDENT":
-          window.location.href = "/live"
-          break
-        case "ADMIN":
-          window.location.href = "/admin/live-sessions"
-          break
-        case "SENIOR_MANAGER":
-        case "JUNIOR_MANAGER":
-          window.location.href = "/manager/sessions"
-          break
-        default:
-          // Fallback to home page
-          window.location.href = "/"
-          break
-      }
+    // Fallback to role-based redirection
+    const userRole = user?.role
+    
+    switch (userRole) {
+      case "STUDENT":
+        window.location.href = "/live"
+        break
+      case "ADMIN":
+        window.location.href = "/admin/live-sessions"
+        break
+      case "SENIOR_MANAGER":
+      case "JUNIOR_MANAGER":
+        window.location.href = "/manager/sessions"
+        break
+      default:
+        // Fallback to home page
+        window.location.href = "/"
     }
   }
 
@@ -1289,20 +1277,6 @@ export function TutorVideoSession({ onSessionEnd }: TutorVideoSessionProps = {})
                 </Button>
 
                 <Button
-                  variant={isWhiteboardOpen ? "default" : "secondary"}
-                  size="lg"
-                  className={`gap-3 px-6 py-3 transition-all duration-300 hover:scale-105 hover:shadow-lg backdrop-blur-sm ${
-                    isWhiteboardOpen 
-                      ? "bg-black hover:bg-black/80 text-white border border-white/30 shadow-lg" 
-                      : "bg-white/10 hover:bg-white/20 text-white border border-white/20 hover:border-white/30"
-                  }`}
-                  onClick={() => setIsWhiteboardOpen(!isWhiteboardOpen)}
-                >
-                  <Presentation className="w-5 h-5" />
-                  <span className="hidden sm:inline font-medium">Whiteboard</span>
-                </Button>
-
-                <Button
                   variant={isRecording ? "destructive" : "secondary"}
                   size="lg"
                   className={`gap-3 px-6 py-3 transition-all duration-300 hover:scale-105 hover:shadow-lg backdrop-blur-sm ${
@@ -1380,7 +1354,6 @@ export function TutorVideoSession({ onSessionEnd }: TutorVideoSessionProps = {})
           </div>
         </div>
 
-        {isWhiteboardOpen && <WhiteboardPanel onClose={() => setIsWhiteboardOpen(false)} />}
         {isChatOpen && (
           <ChatPanel 
             onClose={() => setIsChatOpen(false)} 

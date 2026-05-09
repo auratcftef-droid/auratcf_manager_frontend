@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import UnifiedMessagingPage from '@/components/UnifiedMessagingPage'
 import { messageService, Contact } from '@/lib/services/messageService'
 import { useState, useEffect } from 'react'
+import { EmeraldLoader } from '@/components/EmeraldLoader'
 
 export default function SeniorManagerMessagesPage() {
   const searchParams = useSearchParams()
@@ -39,7 +40,7 @@ export default function SeniorManagerMessagesPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+        <EmeraldLoader />
       </div>
     )
   }

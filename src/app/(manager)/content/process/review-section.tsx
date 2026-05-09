@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useLanguage } from "@/components/language-provider"
-import { Loader2 } from "lucide-react"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 
 interface UploadedMeta {
   id: string
@@ -67,7 +67,7 @@ export default function ReviewSection() {
         ))}
         <div className="flex justify-end">
           <Button onClick={runAnalysis} disabled={processing} className="bg-purple-600 hover:bg-purple-700 text-white">
-            {processing ? (<><Loader2 className="w-4 h-4 mr-2 animate-spin" /> {t("Analyse en cours...", "Analyzing...")}</>) : t("Lancer l'analyse IA", "Run AI analysis")}
+            {processing ? (<><EmeraldLoader size="sm" fullPage={false} className="mr-2" /> {t("Analyse en cours...", "Analyzing...")}</>) : t("Lancer l'analyse IA", "Run AI analysis")}
           </Button>
         </div>
         {done && (

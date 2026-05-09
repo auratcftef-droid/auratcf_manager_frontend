@@ -29,6 +29,7 @@ import {
   Sparkles,
   Loader,
 } from "lucide-react"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import { apiClient } from "@/lib/api-client"
@@ -115,7 +116,7 @@ function TestBuilderPageContent() {
       senior: {
         role: "senior" as const,
         levelRestrictions: ["A1", "A2", "B1", "B2", "C1", "C2"],
-        subscriptionRestrictions: ["Gratuit", "Essentiel", "Premium", "Pro+"],
+        subscriptionRestrictions: ["Gratuit", "Essentiel", "Premium", "Pro"],
       },
     }
 
@@ -621,7 +622,7 @@ function TestBuilderPageContent() {
                 >
                   {isGeneratingQuestions ? (
                     <>
-                      <Loader className="w-4 h-4 mr-2 animate-spin" />
+                      <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                       {t("Génération...", "Generating...")}
                     </>
                   ) : (

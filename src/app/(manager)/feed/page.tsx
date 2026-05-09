@@ -35,6 +35,7 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 
 interface FeedItem {
   id: string
@@ -202,7 +203,7 @@ export default function ManagerFeedPage({ role: propRole }: ManagerFeedPageProps
         level: post.level || 'B1',
         subscription: post.targetTier === 'FREE' ? 'Gratuit' :
                      post.targetTier === 'ESSENTIAL' ? 'Essentiel' :
-                     post.targetTier === 'PREMIUM' ? 'Premium' : 'Pro+',
+                     post.targetTier === 'PREMIUM' ? 'Premium' : 'Pro',
         category: post.category || 'Général',
         uploadDate: post.createdAt || new Date().toISOString(),
         createdAt: post.createdAt,
@@ -240,7 +241,7 @@ export default function ManagerFeedPage({ role: propRole }: ManagerFeedPageProps
         level: content.level || 'B1',
         subscription: content.targetTier === 'FREE' ? 'Gratuit' :
                      content.targetTier === 'ESSENTIAL' ? 'Essentiel' :
-                     content.targetTier === 'PREMIUM' ? 'Premium' : 'Pro+',
+                     content.targetTier === 'PREMIUM' ? 'Premium' : 'Pro',
         category: content.category || 'Contenu Manager',
         uploadDate: content.createdAt || new Date().toISOString(),
         createdAt: content.createdAt,
@@ -326,7 +327,7 @@ export default function ManagerFeedPage({ role: propRole }: ManagerFeedPageProps
         return "bg-blue-500/10 text-blue-400 border-blue-500/20"
       case "Premium":
         return "bg-orange-500/10 text-orange-400 border-orange-500/20"
-      case "Pro+":
+      case "Pro":
         return "bg-purple-500/10 text-purple-400 border-purple-500/20"
       default:
         return "bg-gray-500/10 text-gray-400 border-gray-500/20"
@@ -440,10 +441,7 @@ export default function ManagerFeedPage({ role: propRole }: ManagerFeedPageProps
   if (loading || !currentManager) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="flex flex-col items-center space-y-4">
-          <RefreshCw className="w-8 h-8 animate-spin text-blue-500" />
-          <div className="text-foreground">Loading feed data...</div>
-        </div>
+        <EmeraldLoader message={t("Chargement des données du feed...", "Loading feed data...")} />
       </div>
     )
   }
@@ -554,7 +552,11 @@ export default function ManagerFeedPage({ role: propRole }: ManagerFeedPageProps
                   variant="outline"
                   className="border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm hover:bg-white dark:hover:bg-slate-800"
                 >
-                  <RefreshCw className={cn("w-4 h-4 mr-2", refreshing && "animate-spin")} />
+                  {refreshing ? (
+                    <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                  )}
                   {t("Actualiser", "Refresh")}
                 </Button>
                 <Button 
@@ -749,8 +751,8 @@ export default function ManagerFeedPage({ role: propRole }: ManagerFeedPageProps
                     <SelectItem value="Premium" className="text-foreground hover:bg-muted">
                       Premium
                     </SelectItem>
-                    <SelectItem value="Pro+" className="text-foreground hover:bg-muted">
-                      Pro+
+                    <SelectItem value="Pro" className="text-foreground hover:bg-muted">
+                      Pro
                     </SelectItem>
                   </SelectContent>
                 </Select>

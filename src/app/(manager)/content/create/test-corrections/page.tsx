@@ -81,19 +81,19 @@ export default function TestCorrectionsPage() {
       junior: {
         role: "junior" as const,
         levelRestrictions: ["B2", "C1", "C2"], // TCF/TEF papers start from B2
-        subscriptionRestrictions: ["Premium", "Pro+"],
+        subscriptionRestrictions: ["Premium", "Pro"],
         canCreateTestCorrections: true,
       },
       content: {
         role: "content" as const,
         levelRestrictions: ["B2", "C1", "C2"],
-        subscriptionRestrictions: ["Premium", "Pro+"],
+        subscriptionRestrictions: ["Premium", "Pro"],
         canCreateTestCorrections: true,
       },
       senior: {
         role: "senior" as const,
         levelRestrictions: ["B2", "C1", "C2"],
-        subscriptionRestrictions: ["Premium", "Pro+"],
+        subscriptionRestrictions: ["Premium", "Pro"],
         canCreateTestCorrections: true,
       },
     }
@@ -283,8 +283,8 @@ export default function TestCorrectionsPage() {
                 <h3 className="text-lg font-semibold text-white mb-1">{t("Contenu Premium", "Premium Content")}</h3>
                 <p className="text-gray-300 text-sm">
                   {t(
-                    "Les corrections TCF/TEF sont disponibles uniquement pour les abonnés Premium et Pro+. Les étudiants avec un abonnement Essential ou inférieur n'y auront pas accès.",
-                    "TCF/TEF corrections are available only for Premium and Pro+ subscribers. Students with Essential or lower subscriptions will not have access.",
+                    "Les corrections TCF/TEF sont disponibles uniquement pour les abonnés Premium et Pro. Les étudiants avec un abonnement Essential ou inférieur n'y auront pas accès.",
+                    "TCF/TEF corrections are available only for Premium and Pro subscribers. Students with Essential or lower subscriptions will not have access.",
                   )}
                 </p>
               </div>

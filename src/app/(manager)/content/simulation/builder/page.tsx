@@ -10,7 +10,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 
-import { Upload, CheckCircle, FileText, Brain, Cloud, ArrowLeft, Loader2, Trash2, Eye } from "lucide-react"
+import { Upload, CheckCircle, FileText, Brain, Cloud, ArrowLeft, Trash2, Eye } from "lucide-react"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 import { useLanguage } from "@/components/language-provider"
 import apiClient from "@/lib/api-client"
 import { toast } from "sonner"
@@ -169,8 +170,9 @@ export default function SimulationBuilderPage() {
             level: config.level
           })
 
-          if (response.success && response.data) {
-            const questions = response.data.questions || []
+          const data = response.data as any
+          if (response.success && data) {
+            const questions = data.questions || []
             allQuestions.push(...questions)
           }
         }
@@ -368,7 +370,7 @@ export default function SimulationBuilderPage() {
                 >
                   {loading ? (
                     <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                       {t("Téléchargement...", "Uploading...")}
                     </>
                   ) : (
@@ -462,7 +464,7 @@ export default function SimulationBuilderPage() {
                       <SelectItem value="FREE">{t("Gratuit", "Free")}</SelectItem>
                       <SelectItem value="ESSENTIAL">{t("Essentiel", "Essential")}</SelectItem>
                       <SelectItem value="PREMIUM">{t("Premium", "Premium")}</SelectItem>
-                      <SelectItem value="PRO">{t("Pro+", "Pro+")}</SelectItem>
+                      <SelectItem value="PRO">{t("Pro", "Pro")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -505,7 +507,7 @@ export default function SimulationBuilderPage() {
                 >
                   {extracting ? (
                     <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                       {t("Extraction IA...", "AI Extracting...")}
                     </>
                   ) : (
@@ -599,7 +601,7 @@ export default function SimulationBuilderPage() {
                     >
                       {saving ? (
                         <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                           {t("Sauvegarde...", "Saving...")}
                         </>
                       ) : (

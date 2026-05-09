@@ -1,12 +1,14 @@
 "use client"
 
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import UnifiedMessagingPage from '@/components/UnifiedMessagingPage'
 import { messageService, Contact } from '@/lib/services/messageService'
-import { useState, useEffect } from 'react'
+import { EmeraldLoader } from '@/components/EmeraldLoader'
+import { useLanguage } from '@/components/language-provider'
 
 export default function ManagerMessagesPage() {
+  const { t } = useLanguage()
   const searchParams = useSearchParams()
   const [preSelectedContact, setPreSelectedContact] = useState<Contact | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -39,7 +41,7 @@ export default function ManagerMessagesPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+        <EmeraldLoader message={t("Chargement des messages...", "Loading messages...")} />
       </div>
     )
   }

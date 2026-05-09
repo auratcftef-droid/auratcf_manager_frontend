@@ -11,7 +11,6 @@ import { useLanguage } from "@/components/language-provider"
 import {
   ArrowLeft,
   CheckCircle,
-  Loader2,
   FileText,
   Video,
   ImageIcon,
@@ -22,6 +21,7 @@ import {
   Clock,
   Users,
 } from "lucide-react"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 
 interface UploadedFile {
   id: string
@@ -200,7 +200,7 @@ export default function ManagerProcessPage() {
                   {index < currentStep ? (
                     <CheckCircle className="w-5 h-5 text-green-400" />
                   ) : index === currentStep ? (
-                    <Loader2 className="w-5 h-5 text-blue-400 animate-spin" />
+                    <EmeraldLoader size="sm" fullPage={false} />
                   ) : (
                     <div className="w-5 h-5 rounded-full border-2 border-gray-600" />
                   )}
@@ -264,7 +264,7 @@ export default function ManagerProcessPage() {
                       {progress >= 100 ? (
                         <CheckCircle className="w-4 h-4 text-green-400" />
                       ) : (
-                        <Loader2 className="w-4 h-4 text-blue-400 animate-spin" />
+                        <EmeraldLoader size="sm" fullPage={false} />
                       )}
                     </div>
                   </div>
@@ -328,7 +328,7 @@ export default function ManagerProcessPage() {
         <Card className="bg-card border-gray-200 dark:border-gray-700">
           <CardContent className="p-4">
             <div className="flex items-center justify-center space-x-3">
-              <Loader2 className="w-5 h-5 text-blue-400 animate-spin" />
+              <EmeraldLoader size="sm" fullPage={false} />
               <span className="text-muted-foreground">
                 {currentStep < steps.length
                   ? t("Traitement en cours...", "Processing...")

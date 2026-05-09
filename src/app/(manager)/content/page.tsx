@@ -32,6 +32,7 @@ import apiClient from "@/lib/api-client"
 import { useAuth } from "@/contexts/AuthContext"
 import UnifiedCourseCard from "@/components/UnifiedCourseCard"
 import UnifiedTestCard from "@/components/UnifiedTestCard"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 
 export default function ManagerContentPage() {
   const { t } = useLanguage()
@@ -423,8 +424,7 @@ export default function ManagerContentPage() {
         <TabsContent value="courses">
           {loading ? (
             <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-              <p className="text-muted-foreground">{t("Chargement des cours...", "Loading courses...")}</p>
+              <EmeraldLoader message={t("Chargement des cours...", "Loading courses...")} />
             </div>
           ) : databaseError ? (
             <div className="text-center py-12">

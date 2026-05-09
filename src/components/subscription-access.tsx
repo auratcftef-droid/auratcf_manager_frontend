@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Lock, Crown, Shield, Sparkles, MoveUpIcon as Upgrade } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
 import { useRouter } from "next/navigation"
-import type { SubscriptionTier } from "@/components/types"
+export type SubscriptionTier = "free" | "essential" | "premium" | "pro"
 
 interface SubscriptionAccessProps {
   requiredTier: SubscriptionTier
@@ -27,7 +27,16 @@ const tierHierarchy: Record<SubscriptionTier, SubscriptionTier[]> = {
   pro: ["free", "essential", "premium", "pro"],
 }
 
-const tierInfo = {
+const tierInfo: Record<
+  SubscriptionTier,
+  {
+    label: string
+    labelEn: string
+    icon: any
+    color: string
+    bgColor: string
+  }
+> = {
   free: {
     label: "Gratuit",
     labelEn: "Free",
@@ -50,8 +59,8 @@ const tierInfo = {
     bgColor: "bg-orange-500",
   },
   pro: {
-    label: "Pro+",
-    labelEn: "Pro+",
+    label: "Pro",
+    labelEn: "Pro",
     icon: Sparkles,
     color: "bg-purple-500/10 text-purple-400 border-purple-500/20",
     bgColor: "bg-purple-500",
@@ -81,7 +90,7 @@ export function useSubscriptionAccess() {
       case "premium":
         return ["A1", "A2", "B1", "B2"] // Premium users get A1-B2
       case "pro":
-        return ["A1", "A2", "B1", "B2", "C1", "C2"] // Pro+ users get everything A1-C2
+        return ["A1", "A2", "B1", "B2", "C1", "C2"] // Pro users get everything A1-C2
       default:
         return ["A1", "A2"]
     }
@@ -128,8 +137,8 @@ export default function SubscriptionAccess({
   const { canAccess } = useSubscriptionAccess()
 
   const hasAccess = canAccess(requiredTier)
-  const requiredTierInfo = tierInfo[requiredTier]
-  const RequiredIcon = requiredTierInfo.icon
+  const requiredTierInfo = (tierInfo as any)[requiredTier] || tierInfo.free
+  const RequiredIcon = requiredTierInfo.icon as any
 
   if (hasAccess) {
     return <>{children}</>

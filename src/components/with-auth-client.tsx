@@ -3,6 +3,7 @@
 import { ComponentType, ReactNode, useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
+import { EmeraldLoader } from './EmeraldLoader'
 
 interface WithAuthClientOptions {
   requiredRoles?: string[]
@@ -72,11 +73,7 @@ export default function withAuthClient<P extends object>(
 
     // Show loading while checking authentication
     if (loading || isChecking) {
-      return fallback || (
-        <div className="min-h-screen flex items-center justify-center bg-background">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-        </div>
-      )
+      return fallback || <EmeraldLoader />
     }
 
     // If not authenticated and authentication is required, don't render

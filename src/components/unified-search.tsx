@@ -45,7 +45,7 @@ import {
 } from "lucide-react"
 import { useLanguage } from "@/components/language-provider"
 import { useSharedData } from "@/components/shared-data-provider"
-import { 
+import {
   UnifiedSearchService,
   type SearchCategory,
   type SearchFilters,
@@ -89,20 +89,20 @@ export default function UnifiedSearch({
   const { userProfile } = useSharedData()
   const router = useRouter()
   const searchParams = useSearchParams()
-  
+
   // Parse URL parameters
   const urlQuery = searchParams.get('q') || defaultQuery
   const urlFilters = useMemo(() => {
     const filters: SearchFilters = { ...defaultFilters }
-    
+
     // Parse categories from URL
     const urlCategories = searchParams.getAll('categories') as SearchCategory[]
     if (urlCategories.length) filters.categories = urlCategories
-    
+
     // Parse other filters...
     const urlScope = searchParams.get('scope') as SearchScope
     if (urlScope) filters.scope = urlScope
-    
+
     return filters
   }, [searchParams, defaultFilters])
 
@@ -146,10 +146,10 @@ export default function UnifiedSearch({
         20
       )
 
-      if (response.success) {
+      if (response.success && response.data) {
         setSearchResponse(response.data)
         setCurrentPage(page)
-        
+
         // Update URL
         const url = UnifiedSearchService.buildSearchUrl(searchQuery, searchFilters)
         router.push(url, { scroll: false })
@@ -172,7 +172,7 @@ export default function UnifiedSearch({
     try {
       const response = await UnifiedSearchService.getSuggestions(searchQuery, scope, 8)
       if (response.success) {
-        setSuggestions(response.data)
+        setSuggestions(response.data ?? [])
       }
     } catch (error) {
       console.error('Failed to get suggestions:', error)
@@ -188,7 +188,7 @@ export default function UnifiedSearch({
         // Load recent searches
         if (showRecent) {
           const recentResponse = await UnifiedSearchService.getRecentSearches(5)
-          if (recentResponse.success) {
+          if (recentResponse.success && recentResponse.data) {
             setRecentSearches(recentResponse.data.map(r => ({
               text: r.query,
               category: 'all' as SearchCategory,
@@ -202,7 +202,7 @@ export default function UnifiedSearch({
         if (showTrending) {
           const trendingResponse = await UnifiedSearchService.getTrendingSearches(scope, 5)
           if (trendingResponse.success) {
-            setTrendingSearches(trendingResponse.data)
+            setTrendingSearches(trendingResponse.data ?? [])
           }
         }
 
@@ -280,14 +280,14 @@ export default function UnifiedSearch({
   // Get placeholder text
   const getPlaceholder = () => {
     if (placeholder) return placeholder
-    
+
     const scopeLabels = {
       student: t('Rechercher des cours, tests, sessions...', 'Search courses, tests, sessions...'),
       manager: t('Rechercher du contenu, étudiants, analytics...', 'Search content, students, analytics...'),
       admin: t('Rechercher dans toute la plateforme...', 'Search across the platform...'),
       global: t('Rechercher...', 'Search...')
     }
-    
+
     return scopeLabels[scope] || scopeLabels.global
   }
 
@@ -338,7 +338,7 @@ export default function UnifiedSearch({
               </div>
             </div>
           </PopoverTrigger>
-          
+
           {/* Suggestions Dropdown */}
           <PopoverContent className="w-[400px] p-0" align="start">
             <Command>
@@ -469,10 +469,10 @@ export default function UnifiedSearch({
             {searchResponse.results.map((result) => {
               const formatted = formatResult(result)
               const Icon = categoryIcons[result.category] || FileText
-              
+
               return (
-                <Card 
-                  key={result.id} 
+                <Card
+                  key={result.id}
                   className="hover:shadow-md transition-shadow cursor-pointer"
                   onClick={() => handleResultClick(result)}
                 >
@@ -493,7 +493,7 @@ export default function UnifiedSearch({
                         <p className="text-xs text-muted-foreground line-clamp-2 mb-2">
                           {formatted.description}
                         </p>
-                        
+
                         {/* Metadata */}
                         <div className="flex items-center gap-4 text-xs text-muted-foreground">
                           {result.metadata.stats?.views && (

@@ -16,8 +16,10 @@ export class RoleBasedSessionManager {
   // Role-based timeout settings (in milliseconds)
   private static readonly ROLE_TIMEOUTS = {
     ADMIN: 0, // No timeout for admin
-    SENIOR_MANAGER: 5 * 60 * 1000, // 5 minutes
-    JUNIOR_MANAGER: 5 * 60 * 1000, // 5 minutes
+    // Managers were timing out too aggressively and appeared "logged out" on refresh.
+    // Keep this aligned with a practical backoffice workflow.
+    SENIOR_MANAGER: 60 * 60 * 1000, // 60 minutes
+    JUNIOR_MANAGER: 60 * 60 * 1000, // 60 minutes
     STUDENT: 60 * 60 * 1000, // 60 minutes
   }
 
@@ -39,6 +41,7 @@ export class RoleBasedSessionManager {
     if (typeof window === 'undefined') return null
 
     try {
+      // Use the same key names we persist in saveSession()
       const accessToken = localStorage.getItem('access_token')
       const refreshToken = localStorage.getItem('refresh_token')
       const userStr = localStorage.getItem('user')
@@ -84,8 +87,9 @@ export class RoleBasedSessionManager {
     if (typeof window === 'undefined') return
 
     try {
-      localStorage.setItem('accessToken', sessionData.accessToken)
-      localStorage.setItem('refreshToken', sessionData.refreshToken)
+      // Persist under the same keys ApiClient falls back to on init
+      localStorage.setItem('access_token', sessionData.accessToken)
+      localStorage.setItem('refresh_token', sessionData.refreshToken)
       localStorage.setItem('user', JSON.stringify(sessionData.user))
       this.updateLastActivity()
       
@@ -103,8 +107,8 @@ export class RoleBasedSessionManager {
     if (typeof window === 'undefined') return
 
     try {
-      localStorage.removeItem('accessToken')
-      localStorage.removeItem('refreshToken')
+      localStorage.removeItem('access_token')
+      localStorage.removeItem('refresh_token')
       localStorage.removeItem('user')
       localStorage.removeItem(this.ACTIVITY_KEY)
       localStorage.removeItem('managerRole')

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 import { useLanguage } from "@/components/language-provider"
 import { Volume2, Play, Pause, Upload, ArrowLeft, Plus, Trash2, FileText, Brain, Mic, Settings, Zap } from "lucide-react"
 import apiClient from "@/lib/api-client"
@@ -975,7 +976,7 @@ export default function AudioSimulatorPage() {
           >
             {loading ? (
               <div className="flex items-center gap-2">
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <EmeraldLoader size="sm" fullPage={false} className="text-white" />
                 {t("Création...", "Creating...")}
               </div>
             ) : (

@@ -33,7 +33,6 @@ import {
   ArrowLeft,
   Camera,
   Save,
-  Loader2,
   Trash2,
   PhoneCall
 } from "lucide-react"
@@ -43,6 +42,8 @@ import { useAuth } from "@/contexts/AuthContext"
 import apiClient from "@/lib/api-client"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
+import useSWR, { mutate } from "swr"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 
 interface TutorProfile {
   id: string
@@ -963,10 +964,7 @@ export default function MarketplaceProfilePage() {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Chargement...</p>
-        </div>
+        <EmeraldLoader message={t("Chargement...", "Loading...")} />
       </div>
     )
   }
@@ -1103,7 +1101,7 @@ export default function MarketplaceProfilePage() {
               <CardContent>
                 <div className="space-y-4">
                   <p className="text-gray-600 dark:text-gray-400">
-                    {t("Mon profil marketplace me permet d'analyser les feedbacks AI de nos étudiants et de fournir des conseils d'expertise personnalisés. En tant que tuteur certifié, je peux aider les étudiants Pro+ à améliorer leurs performances.", "My marketplace profile allows me to analyze AI feedback from our students and provide personalized expertise advice. As a certified tutor, I can help Pro+ students improve their performance.")}
+                    {t("Mon profil marketplace me permet d'analyser les feedbacks AI de nos étudiants et de fournir des conseils d'expertise personnalisés. En tant que tuteur certifié, je peux aider les étudiants Pro à améliorer leurs performances.", "My marketplace profile allows me to analyze AI feedback from our students and provide personalized expertise advice. As a certified tutor, I can help Pro students improve their performance.")}
                   </p>
                   
                   {!isProfileActive ? (
@@ -1279,7 +1277,7 @@ export default function MarketplaceProfilePage() {
                       >
                         {isSaving ? (
                           <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                             {t("Enregistrement...", "Saving...")}
                           </>
                         ) : (
@@ -1424,7 +1422,7 @@ export default function MarketplaceProfilePage() {
                                 >
                                   {isSaving ? (
                                     <>
-                                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                      <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                                       {t("Ajout...", "Adding...")}
                                     </>
                                   ) : (
@@ -1543,7 +1541,7 @@ export default function MarketplaceProfilePage() {
                                 >
                                   {isSaving ? (
                                     <>
-                                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                      <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                                       {t("Ajout...", "Adding...")}
                                     </>
                                   ) : (
@@ -1664,7 +1662,7 @@ export default function MarketplaceProfilePage() {
                                 >
                                   {isSaving ? (
                                     <>
-                                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                      <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                                       {t("Ajout...", "Adding...")}
                                     </>
                                   ) : (
@@ -1792,7 +1790,7 @@ export default function MarketplaceProfilePage() {
                                 >
                                   {isSaving ? (
                                     <>
-                                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                      <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                                       {t("Ajout...", "Adding...")}
                                     </>
                                   ) : (
@@ -1914,7 +1912,7 @@ export default function MarketplaceProfilePage() {
                             <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                               {isSaving ? (
                                 <span className="flex items-center gap-2">
-                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                  <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                                   {t("Chargement...", "Loading...")}
                                 </span>
                               ) : profile.acceptsMessages === true ? (
@@ -1948,7 +1946,7 @@ export default function MarketplaceProfilePage() {
                   {t("Demandes d'Expertise", "Expertise Requests")}
                 </h2>
                 <p className="text-gray-600 dark:text-gray-400 mt-1">
-                  {t("Les étudiants Pro+ peuvent demander votre expertise pour analyser leurs feedbacks AI", "Pro+ students can request your expertise to analyze their AI feedback")}
+                  {t("Les étudiants Pro peuvent demander votre expertise pour analyser leurs feedbacks AI", "Pro students can request your expertise to analyze their AI feedback")}
                 </p>
               </div>
               <Badge className="bg-blue-100 text-blue-800">
@@ -1965,7 +1963,7 @@ export default function MarketplaceProfilePage() {
                     {t("Aucune demande", "No Requests")}
                   </h3>
                   <p className="text-gray-600 dark:text-gray-400 mb-4">
-                    {t("Aucune demande d'expertise pour le moment. Les étudiants Pro+ apparaîtront ici lorsqu'ils demanderont votre aide.", "No expertise requests at the moment. Pro+ students will appear here when they request your help.")}
+                    {t("Aucune demande d'expertise pour le moment. Les étudiants Pro apparaîtront ici lorsqu'ils demanderont votre aide.", "No expertise requests at the moment. Pro students will appear here when they request your help.")}
                   </p>
                 </CardContent>
               </Card>
@@ -2070,7 +2068,7 @@ export default function MarketplaceProfilePage() {
                   {t("Demandes de Session 1-on-1", "One-on-one Session Requests")}
                 </h2>
                 <p className="text-gray-600 dark:text-gray-400 mt-1">
-                  {t("Les étudiants Pro+ peuvent demander des sessions individuelles avec vous. Vous pouvez accepter, planifier, appeler directement ou refuser.", "Pro+ students can request individual sessions with you. You can accept, schedule, call directly, or decline.")}
+                  {t("Les étudiants Pro peuvent demander des sessions individuelles avec vous. Vous pouvez accepter, planifier, appeler directement ou refuser.", "Pro students can request individual sessions with you. You can accept, schedule, call directly, or decline.")}
                 </p>
               </div>
               <Badge className="bg-green-100 text-green-800">
@@ -2087,7 +2085,7 @@ export default function MarketplaceProfilePage() {
                     {t("Aucune demande de session", "No Session Requests")}
                   </h3>
                   <p className="text-gray-600 dark:text-gray-400 mb-4">
-                    {t("Aucune demande de session 1-on-1 pour le moment. Les étudiants Pro+ apparaîtront ici lorsqu'ils demanderont une session.", "No one-on-one session requests at the moment. Pro+ students will appear here when they request a session.")}
+                    {t("Aucune demande de session 1-on-1 pour le moment. Les étudiants Pro apparaîtront ici lorsqu'ils demanderont une session.", "No one-on-one session requests at the moment. Pro students will appear here when they request a session.")}
                   </p>
                 </CardContent>
               </Card>
@@ -2108,7 +2106,7 @@ export default function MarketplaceProfilePage() {
                                 {request.studentName}
                               </h3>
                               <Badge variant="outline" className="text-xs">
-                                {request.studentLevel || 'Pro+'}
+                                {request.studentLevel || 'Pro'}
                               </Badge>
                               <Badge className={getUrgencyColor(request.urgency)}>
                                 {request.urgency}

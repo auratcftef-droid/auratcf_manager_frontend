@@ -61,7 +61,7 @@ export default function ContentManagerUpload() {
 
   // Content Manager Capabilities - Full access
   const allowedLevels = ["A1", "A2", "B1", "B2", "C1", "C2"]
-  const allowedSubscriptions = ["Gratuit", "Essentiel", "Premium", "Pro+"]
+  const allowedSubscriptions = ["Gratuit", "Essentiel", "Premium", "Pro"]
   const maxFiles = 20 // Full file upload capacity
   const maxFileSize = 100 * 1024 * 1024 // 100MB limit
 

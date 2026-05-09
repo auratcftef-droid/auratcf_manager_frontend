@@ -13,7 +13,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useLanguage } from "@/components/language-provider"
 import { useAuth } from "@/contexts/AuthContext"
 import apiClient from "@/lib/api-client"
-import { Plus, ArrowLeft, Crown, BookOpen, User, Shield, Eye, EyeOff, RefreshCw, CheckCircle, Copy, History, AlertCircle, Loader2, X } from "lucide-react"
+import { Plus, ArrowLeft, Crown, BookOpen, User, Shield, Eye, EyeOff, RefreshCw, CheckCircle, Copy, History, AlertCircle, X } from "lucide-react"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 import { cn } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
 
@@ -179,8 +180,9 @@ export default function CreateManagerPage({ role: propRole }: CreateManagerPageP
       }
 
       const response = await apiClient.post('/admin/managers', managerData)
-      if (response.success && response.data?.manager) {
-        const newManager = response.data.manager as any
+      const data = response.data as any
+      if (response.success && data?.manager) {
+        const newManager = data.manager
         setCreatedManager(newManager)
         setShowCreatedDialog(true)
         setSuccess(t("Manager créé avec succès", "Manager created successfully"))
@@ -292,8 +294,9 @@ export default function CreateManagerPage({ role: propRole }: CreateManagerPageP
 
       // Call backend API to create manager
       const response = await apiClient.post('/admin/managers', managerData)
-      if (response.success && response.data?.manager) {
-        const newManager = response.data.manager as any
+      const data = response.data as any
+      if (response.success && data?.manager) {
+        const newManager = data.manager
         setCreatedManager(newManager)
         setShowCreatedDialog(true)
         setSuccess(t("Manager créé avec succès", "Manager created successfully"))
@@ -794,7 +797,7 @@ export default function CreateManagerPage({ role: propRole }: CreateManagerPageP
               >
                 {isCreating ? (
                   <>
-                    <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                    <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                     {t("Création...", "Creating...")}
                   </>
                 ) : (

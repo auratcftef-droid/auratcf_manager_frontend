@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { EmeraldLoader } from '@/components/EmeraldLoader'
 import { useLanguage } from '@/components/language-provider'
 import { usePusher } from '@/hooks/usePusher'
 import { messageService, Message, Contact } from '@/lib/services/messageService'
@@ -352,10 +353,10 @@ export default function MessengerOverlay({
           m.id === optimisticMsg.id 
             ? {
                 ...m,
-                id: response.data.id,
+                id: (response.data as any).id,
                 delivered: true,
-                timestamp: response.data.createdAt || messageTimestamp,
-                createdAt: response.data.createdAt || messageTimestamp
+                timestamp: (response.data as any).createdAt || messageTimestamp,
+                createdAt: (response.data as any).createdAt || messageTimestamp
               }
             : m
         ))
@@ -534,7 +535,7 @@ export default function MessengerOverlay({
         // Update local state
         setMessages(prev => prev.map(m => 
           m.id === messageId 
-            ? { ...m, content: result.data.content, isDeleted: true }
+            ? { ...m, content: (result.data as any).content, isDeleted: true }
             : m
         ))
       } else {
@@ -866,8 +867,8 @@ export default function MessengerOverlay({
               {/* Conversations List */}
               <div className="w-1/2 sm:w-1/2 border-r border-gray-200 dark:border-gray-600 overflow-y-auto bg-white dark:bg-gray-800">
                 {isLoading ? (
-                  <div className="flex items-center justify-center h-full">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                  <div className="flex items-center justify-center h-full w-full">
+                    <EmeraldLoader fullPage={false} />
                   </div>
                 ) : searchFilteredContacts.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-full text-center p-4">

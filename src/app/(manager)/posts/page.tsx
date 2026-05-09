@@ -26,6 +26,7 @@ import {
   AlertCircle,
 } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 
 interface ManagerPostsPageProps {
   role?: "admin" | "senior" | "content" | "junior"
@@ -176,10 +177,7 @@ export default function ManagerPostsPage({ role: propRole }: ManagerPostsPagePro
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
         <div className="max-w-7xl mx-auto p-6 space-y-8">
           <div className="flex items-center justify-center py-12">
-            <div className="flex flex-col items-center space-y-4">
-              <RefreshCw className="w-8 h-8 animate-spin text-blue-500" />
-              <div className="text-foreground">Loading posts...</div>
-            </div>
+            <EmeraldLoader message={t("Chargement des posts...", "Loading posts...")} />
           </div>
         </div>
       </div>
@@ -238,7 +236,11 @@ export default function ManagerPostsPage({ role: propRole }: ManagerPostsPagePro
               variant="outline"
               className="border-border text-foreground bg-background hover:bg-muted"
             >
-              <RefreshCw className={`w-4 h-4 mr-2 ${refreshing && "animate-spin"}`} />
+              {refreshing ? (
+                <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
+              ) : (
+                <RefreshCw className="w-4 h-4 mr-2" />
+              )}
               {t("Actualiser", "Refresh")}
             </Button>
             <Button

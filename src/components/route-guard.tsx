@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { useAuth } from "@/contexts/AuthContext"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 
 interface RouteGuardProps {
   children: React.ReactNode
@@ -73,11 +74,7 @@ export function RouteGuard({
   }, [loading, isAuthenticated, user, requiredRoles, requireAuth, allowUnauthenticated, pathname, router, redirectTo])
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-      </div>
-    )
+    return <EmeraldLoader />
   }
 
   if (!isAuthorized) {

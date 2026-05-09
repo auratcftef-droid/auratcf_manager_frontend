@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input"
 import { useLanguage } from "@/components/language-provider"
 import { useAuth } from "@/contexts/AuthContext"
 import apiClient from "@/lib/api-client"
-import { ArrowLeft, History, User, Crown, BookOpen, Trash2, Edit, Save, X, Eye, EyeOff, RefreshCw, Loader2 } from "lucide-react"
+import { ArrowLeft, History, User, Crown, BookOpen, Trash2, Edit, Save, X, Eye, EyeOff, RefreshCw } from "lucide-react"
+import { EmeraldLoader } from "@/components/EmeraldLoader"
 import { useRouter } from "next/navigation"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
@@ -48,15 +49,16 @@ export default function ManagerHistoryPage({ isAdminSection = false }: ManagerHi
 
         const response = await apiClient.get('/admin/managers')
 
-        if (response.success && response.data) {
+        const data = response.data as any[]
+        if (response.success && Array.isArray(data)) {
           // Transform backend data to match frontend expectations
-          const transformedManagers = response.data.map((manager: any) => ({
+          const transformedManagers = data.map((manager: any) => ({
             id: manager.id,
             name: `${manager.firstName} ${manager.lastName}`,
             email: manager.email,
             phone: manager.phone || '',
-            role: manager.role === 'JUNIOR_MANAGER' ? 'junior' :
-                  manager.role === 'SENIOR_MANAGER' ? 'senior' : 'content',
+            role: (manager.role === 'SENIOR_MANAGER' ? 'senior' : 
+                   manager.role === 'JUNIOR_MANAGER' ? 'junior' : 'content') as "junior" | "content" | "senior",
             joinDate: new Date(manager.createdAt).toLocaleDateString(),
           }))
 
@@ -90,12 +92,12 @@ export default function ManagerHistoryPage({ isAdminSection = false }: ManagerHi
     }
   }
 
-  const goToSettings = (id: number) => {
+  const goToSettings = (id: string | number) => {
     const manager = managers.find((m) => m.id === id) || null
     setEditing(manager)
   }
 
-  const deleteManager = async (id: number) => {
+  const deleteManager = async (id: string | number) => {
     try {
       const response = await apiClient.delete(`/admin/managers/${id}`)
       if (response.success) {
@@ -173,12 +175,7 @@ export default function ManagerHistoryPage({ isAdminSection = false }: ManagerHi
         </Card>
 
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-green-500" />
-            <span className="ml-3 text-lg text-gray-600 dark:text-gray-300">
-              {t("Chargement des managers...", "Loading managers...")}
-            </span>
-          </div>
+          <EmeraldLoader message={t("Chargement des managers...", "Loading managers...")} />
         ) : error ? (
           <div className="text-center py-20">
             <div className="text-red-500 mb-4">

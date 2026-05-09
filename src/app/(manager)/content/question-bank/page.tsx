@@ -25,6 +25,7 @@ import {
   Target
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { EmeraldLoader } from '@/components/EmeraldLoader';
 
 interface QuestionBank {
   id: string;
@@ -53,7 +54,7 @@ interface UploadProgress {
 }
 
 export default function QuestionBankPage() {
-  const { user } = useSharedData();
+  const { userProfile: user } = useSharedData();
   const [questionBanks, setQuestionBanks] = useState<QuestionBank[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress>({
@@ -282,11 +283,7 @@ export default function QuestionBankPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-      </div>
-    );
+    return <EmeraldLoader />;
   }
 
   return (
@@ -403,7 +400,7 @@ export default function QuestionBankPage() {
                 >
                   {uploadProgress.uploading || uploadProgress.processing ? (
                     <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      <EmeraldLoader size="sm" fullPage={false} className="mr-2" />
                       {uploadProgress.stage}
                     </>
                   ) : (

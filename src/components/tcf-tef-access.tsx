@@ -89,8 +89,8 @@ export default function TCFTEFAccess({ level, children, contentType = "paper", c
               </h3>
               <p className="text-gray-300 text-sm">
                 {t(
-                  `Les ${contentType === "paper" ? "sujets" : contentType === "correction" ? "corrections" : "simulations"} TCF/TEF ${level} nécessitent un abonnement Premium ou Pro+`,
-                  `TCF/TEF ${level} ${contentType === "paper" ? "papers" : contentType === "correction" ? "corrections" : "simulations"} require Premium or Pro+ subscription`,
+                  `Les ${contentType === "paper" ? "sujets" : contentType === "correction" ? "corrections" : "simulations"} TCF/TEF ${level} nécessitent un abonnement Premium ou Pro`,
+                  `TCF/TEF ${level} ${contentType === "paper" ? "papers" : contentType === "correction" ? "corrections" : "simulations"} require Premium or Pro subscription`,
                 )}
               </p>
             </div>
@@ -106,7 +106,7 @@ export default function TCFTEFAccess({ level, children, contentType = "paper", c
               </div>
               <div>• {t("Premium", "Premium")}: A1-B2 + TCF/TEF B2-C2</div>
               <div>
-                • {t("Pro+", "Pro+")}: {t("Accès complet A1-C2", "Full access A1-C2")}
+                • {t("Pro", "Pro")}: {t("Accès complet A1-C2", "Full access A1-C2")}
               </div>
             </div>
           </div>
