@@ -14,6 +14,7 @@ import { ArrowLeft, ImageIcon, Video, Smile, MapPin, Users, Globe, Lock, X, Chec
 import axios from "axios"
 import { UploadProgressCard } from "@/components/upload-progress-card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { getBackendOrigin, getBackendUrl } from "@/lib/utils/backendUrl"
 
 interface CreatePostPageProps {
   role?: "admin" | "senior" | "content" | "junior"
@@ -86,9 +87,7 @@ export default function CreatePostPage({ role: propRole }: CreatePostPageProps =
           const formData = new FormData()
           formData.append('files', fileToUpload)
 
-          const apiUrl = typeof window !== 'undefined'
-            ? (window as any).__NEXT_PUBLIC_API_URL__ || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
-            : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
+          const apiUrl = getBackendUrl()
 
           const token = typeof window !== 'undefined'
             ? (localStorage.getItem('access_token') || 
@@ -132,10 +131,11 @@ export default function CreatePostPage({ role: propRole }: CreatePostPageProps =
             
             // If URL is relative, make it absolute
             if (mediaUrl && !mediaUrl.startsWith('http')) {
+              const backendOrigin = getBackendOrigin()
               if (mediaUrl.startsWith('/uploads')) {
-                mediaUrl = `http://localhost:3003${mediaUrl}`
+                mediaUrl = `${backendOrigin}${mediaUrl}`
               } else {
-                mediaUrl = `http://localhost:3003/uploads/${mediaUrl}`
+                mediaUrl = `${backendOrigin}/uploads/${mediaUrl}`
               }
             }
           }

@@ -15,6 +15,7 @@ import apiClient from "@/lib/api-client"
 import { toast } from "sonner"
 import axios from "axios"
 import { UploadProgressCard } from "@/components/upload-progress-card"
+import { getBackendUrl } from "@/lib/utils/backendUrl"
 
 export default function AudioSimulatorPage() {
   const { t } = useLanguage()
@@ -164,9 +165,7 @@ export default function AudioSimulatorPage() {
       formData.append('level', simulatorConfig.level)
       formData.append('category', simulatorConfig.category)
 
-      const apiUrl = typeof window !== 'undefined'
-        ? (window as any).__NEXT_PUBLIC_API_URL__ || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
-        : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
+      const apiUrl = getBackendUrl()
 
       const token = typeof window !== 'undefined'
         ? (localStorage.getItem('access_token') || 
@@ -259,9 +258,7 @@ export default function AudioSimulatorPage() {
       formData.append('level', simulatorConfig.level)
       formData.append('category', simulatorConfig.category)
 
-      const apiUrl = typeof window !== 'undefined'
-        ? (window as any).__NEXT_PUBLIC_API_URL__ || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
-        : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
+      const apiUrl = getBackendUrl()
 
       const token = typeof window !== 'undefined'
         ? (localStorage.getItem('access_token') || 

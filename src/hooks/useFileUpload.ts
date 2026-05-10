@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from 'react'
 import axios from 'axios'
 import { toast } from 'sonner'
+import { getBackendUrl } from '@/lib/utils/backendUrl'
 
 export interface UploadProgress {
   fileId: string
@@ -50,10 +51,7 @@ export function useFileUpload(options: UseFileUploadOptions = {}) {
     // Initialize last progress update for this file
     lastProgressUpdate.current.set(fileId, 0)
 
-    const finalApiUrl = apiUrl || 
-      (typeof window !== 'undefined'
-        ? (window as any).__NEXT_PUBLIC_API_URL__ || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
-        : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api')
+    const finalApiUrl = apiUrl || getBackendUrl()
 
     const token = typeof window !== 'undefined' 
       ? (localStorage.getItem('access_token') || 

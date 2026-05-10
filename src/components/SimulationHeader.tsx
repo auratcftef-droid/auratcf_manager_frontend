@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getComprehensiveProfilePictureUrl } from '@/lib/utils/profilePicture';
+import { getBackendOrigin } from '@/lib/utils/backendUrl';
 import { useSharedData } from '@/components/shared-data-provider';
 import { useLanguage } from '@/components/language-provider';
 
@@ -27,7 +28,7 @@ export function SimulationHeader({ currentPage = 'dashboard', type = 'voice' }: 
   const profileImageUrl = dbProfileImage && dbProfileImage.trim() !== ''
     ? (dbProfileImage.startsWith('http') || dbProfileImage.startsWith('//') 
         ? dbProfileImage 
-        : `${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '') || 'http://localhost:3003'}${dbProfileImage.startsWith('/') ? '' : '/'}${dbProfileImage}`)
+        : `${getBackendOrigin()}${dbProfileImage.startsWith('/') ? '' : '/'}${dbProfileImage}`)
     : actualUser?.email || userProfile?.email
       ? getComprehensiveProfilePictureUrl(actualUser?.email || userProfile?.email || '', '')
       : '';

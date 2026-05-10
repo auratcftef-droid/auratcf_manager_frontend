@@ -40,6 +40,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useLanguage } from "@/components/language-provider"
 import { useAuth } from "@/contexts/AuthContext"
 import apiClient from "@/lib/api-client"
+import { getBackendOrigin } from "@/lib/utils/backendUrl"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import useSWR, { mutate } from "swr"
@@ -244,11 +245,7 @@ export default function MarketplaceProfilePage() {
             profileImage: (() => {
               const imgUrl = profileData.profilePicture || profileData.profileImage || ""
               if (imgUrl && imgUrl.startsWith('/uploads')) {
-                const apiUrl = typeof window !== 'undefined'
-                  ? (window as any).__NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
-                  : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
-                const backendUrl = apiUrl.replace('/api', '')
-                return `${backendUrl}${imgUrl}`
+                return `${getBackendOrigin()}${imgUrl}`
               }
               return imgUrl || ""
             })(), // Load profile image with full URL
@@ -452,11 +449,7 @@ export default function MarketplaceProfilePage() {
             profileImage: (() => {
               const imgUrl = updatedProfileData.profilePicture || updatedProfileData.profileImage || prev.profileImage || ""
               if (imgUrl && imgUrl.startsWith('/uploads')) {
-                const apiUrl = typeof window !== 'undefined'
-                  ? (window as any).__NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
-                  : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
-                const backendUrl = apiUrl.replace('/api', '')
-                return `${backendUrl}${imgUrl}`
+                return `${getBackendOrigin()}${imgUrl}`
               }
               return imgUrl || prev.profileImage || ""
             })(), // Keep profile image with full URL
@@ -846,14 +839,15 @@ export default function MarketplaceProfilePage() {
         // Get image URL from response - check multiple possible structures
         let imageUrl = responseData?.file?.url || responseData?.file?.fileUrl || responseData?.imageUrl || responseData?.url
         
-        // ALWAYS normalize to absolute backend URL - backend serves files at http://localhost:3003/uploads/
+        // ALWAYS normalize to absolute backend URL
         if (imageUrl && !imageUrl.startsWith('http')) {
+          const backendUrl = getBackendOrigin()
           if (imageUrl.startsWith('/uploads')) {
-            imageUrl = `http://localhost:3003${imageUrl}`
+            imageUrl = `${backendUrl}${imageUrl}`
           } else if (imageUrl.startsWith('/')) {
-            imageUrl = `http://localhost:3003${imageUrl}`
+            imageUrl = `${backendUrl}${imageUrl}`
           } else {
-            imageUrl = `http://localhost:3003/uploads/${imageUrl}`
+            imageUrl = `${backendUrl}/uploads/${imageUrl}`
           }
         }
         
@@ -887,12 +881,13 @@ export default function MarketplaceProfilePage() {
                   // Normalize URL to absolute backend URL
                   let finalUrl = profileImageUrl
                   if (profileImageUrl && !profileImageUrl.startsWith('http')) {
+                    const backendUrl = getBackendOrigin()
                     if (profileImageUrl.startsWith('/uploads')) {
-                      finalUrl = `http://localhost:3003${profileImageUrl}`
+                      finalUrl = `${backendUrl}${profileImageUrl}`
                     } else if (profileImageUrl.startsWith('/')) {
-                      finalUrl = `http://localhost:3003${profileImageUrl}`
+                      finalUrl = `${backendUrl}${profileImageUrl}`
       } else {
-                      finalUrl = `http://localhost:3003/uploads/${profileImageUrl}`
+                      finalUrl = `${backendUrl}/uploads/${profileImageUrl}`
                     }
                   }
                   setProfile(prev => ({ ...prev, profileImage: finalUrl }))
@@ -914,10 +909,7 @@ export default function MarketplaceProfilePage() {
               // Same URL handling
               let finalUrl = profileImageUrl
               if (profileImageUrl.startsWith('/uploads')) {
-                const apiUrl = typeof window !== 'undefined'
-                  ? (window as any).__NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
-                  : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3003/api'
-                const backendUrl = apiUrl.replace('/api', '') // Remove /api to get base URL
+                const backendUrl = getBackendOrigin()
                 finalUrl = `${backendUrl}${profileImageUrl}`
               }
               setProfile(prev => ({ ...prev, profileImage: finalUrl }))

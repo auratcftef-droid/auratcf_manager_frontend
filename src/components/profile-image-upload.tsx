@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Upload, X, User } from "lucide-react"
 import { useLang } from "@/components/language-provider"
 import { apiClient } from "@/lib/api-client"
+import { getBackendOrigin } from "@/lib/utils/backendUrl"
 import { toast } from "sonner"
 
 interface ProfileImageUploadProps {
@@ -75,12 +76,13 @@ export default function ProfileImageUpload({
       // Normalize to absolute backend URL
       let finalImageUrl = imageUrl
       if (imageUrl && !imageUrl.startsWith('http')) {
+        const backendOrigin = getBackendOrigin()
         if (imageUrl.startsWith('/uploads')) {
-          finalImageUrl = `http://localhost:3003${imageUrl}`
+          finalImageUrl = `${backendOrigin}${imageUrl}`
         } else if (imageUrl.startsWith('/')) {
-          finalImageUrl = `http://localhost:3003${imageUrl}`
+          finalImageUrl = `${backendOrigin}${imageUrl}`
         } else {
-          finalImageUrl = `http://localhost:3003/uploads/${imageUrl}`
+          finalImageUrl = `${backendOrigin}/uploads/${imageUrl}`
         }
       }
 
