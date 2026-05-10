@@ -12,7 +12,7 @@ import { getBackendUrl } from '@/lib/utils/backendUrl'
 import EmojiPicker from './EmojiPicker'
 import MessageContextMenu from './MessageContextMenu'
 import VoiceRecorder from './VoiceRecorder'
-import { OneOnOneVideoCall } from './OneOnOneVideoCall'
+import { ManagerOneOnOneSession } from '@/components/video/ManagerOneOnOneSession'
 import { 
   Send, 
   Search, 
@@ -1117,10 +1117,9 @@ export default function MessengerOverlay({
 
       {/* One-on-One Video Call */}
       {isVideoCallActive && selectedContact && (
-        <OneOnOneVideoCall
+        <ManagerOneOnOneSession
           contactId={selectedContact.id}
           contactName={`${selectedContact.firstName} ${selectedContact.lastName}`}
-          contactRole={selectedContact.role}
           onEndCall={handleEndVideoCall}
         />
       )}
